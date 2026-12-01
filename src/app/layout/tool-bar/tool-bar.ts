@@ -1,6 +1,15 @@
 import { TitleCasePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { MatBadgeModule } from '@angular/material/badge';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
@@ -15,9 +24,12 @@ import { UtilityService } from '../../core/utility/utility.service';
 import { AuthenticationService } from '../../features/auth/services/auth.service';
 import { Notification } from '../../shared/notification/notification';
 import { Svg } from '../../shared/svg/svg';
+import { ViewportService } from '../../core/services/viewport';
+import { MoreSheet } from '../more-sheet/more-sheet';
 
 @Component({
   selector: 'app-tool-bar',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatBadgeModule, MatMenuModule, ImageFallbackDirective, Svg, TitleCasePipe],
   templateUrl: './tool-bar.html',
   styleUrl: './tool-bar.scss',
@@ -30,7 +42,22 @@ export class ToolBar implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly store = inject(Store<AppState>);
 
+  private readonly sheet = inject(MatBottomSheet);
+  private readonly viewport = inject(ViewportService);
+
+  /** The phone's one-row bar (2026-11-30). */
+  readonly compact = input(false);
+
   activeAccount = this.authService.activeAccount;
+  readonly initial = computed(() =>
+    (this.activeAccount()?.fullName ?? 'S').trim().charAt(0).toUpperCase()
+  );
+
+  /** On a page beneath another (a breadcrumb trail), the way back to it. */
+  readonly backLink = computed(() => {
+    const trail = this.breadcrumbs();
+    return [...trail].reverse().find((crumb, index) => index > 0 && crumb.link)?.link ?? null;
+  });
 
   pageTitle = signal<string>('');
   breadcrumbs = signal<{ label: string; link?: string }[]>([]);
@@ -39,16 +66,21 @@ export class ToolBar implements OnInit {
   unreadCount = signal<number>(0);
 
   constructor() {
+    // Read once now: the phone's bar is created after the first navigation
+    // has already finished, so it would otherwise start with no title.
+    this.readRouteData();
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe({
-      next: () => {
-        let currentRoute = this.route;
-        while (currentRoute.firstChild) currentRoute = currentRoute.firstChild;
-
-        const data = currentRoute.snapshot.data;
-        this.pageTitle.set(data['title'] ?? '');
-        this.breadcrumbs.set(data['breadcrumbs'] ?? []);
-      },
+      next: () => this.readRouteData(),
     });
+  }
+
+  private readRouteData(): void {
+    let currentRoute = this.route;
+    while (currentRoute.firstChild) currentRoute = currentRoute.firstChild;
+
+    const data = currentRoute.snapshot.data;
+    this.pageTitle.set(data['title'] ?? '');
+    this.breadcrumbs.set(data['breadcrumbs'] ?? []);
   }
 
   ngOnInit(): void {
@@ -56,14 +88,22 @@ export class ToolBar implements OnInit {
   }
 
   openNotification() {
+    // A phone gets the whole screen; a desktop a panel on the right.
+    const phone = this.viewport.isMobile();
     this.dialog.open(Notification, {
-      width: '30%',
-      height: '98%',
-      position: { right: '10px' },
+      width: phone ? '100vw' : '30%',
+      maxWidth: phone ? '100vw' : undefined,
+      height: phone ? '100dvh' : '98%',
+      position: phone ? undefined : { right: '10px' },
+      panelClass: phone ? 'full-screen-dialog' : undefined,
       data: {
         notifications: this.notifications(),
       },
     });
+  }
+
+  openAccount() {
+    this.sheet.open(MoreSheet, { panelClass: 'more-sheet-panel', ariaLabel: 'Account and more' });
   }
 
   private loadNotifications() {

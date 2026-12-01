@@ -1,9 +1,9 @@
-<section class="chat">
+<section class="chat" [class.chat--threaded]="!!active()">
   <!-- ── Threads ──────────────────────────────────────────────────────────── -->
   <aside class="chat__list">
     <header class="list-head">
       <div class="list-head__title">
-        <h1 class="acva-para-3 fw-500 m-0">Messages</h1>
+        <h1 class="page-title acva-para-3 fw-500 m-0">Messages</h1>
         @if (totalUnread() > 0) {
           <span class="pill">{{ totalUnread() }}</span>
         }
@@ -116,6 +116,8 @@
         [conversation]="active()"
         [messages]="messages()"
         [loading]="loadingThread()"
+        [showBack]="isMobile()"
+        (back)="closeThread()"
         (sendMessage)="send($event)"
       >
         <ng-container emptyState>

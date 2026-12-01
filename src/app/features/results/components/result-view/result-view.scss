@@ -17,17 +17,17 @@ th {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fff7ed;
-  color: #9a3412;
-  border: 1px solid #fed7aa;
-  font-size: 0.5625rem;
-  font-weight: 700;
+  background: #fff;
+  color: #2793ff;
+  border: 1px solid #7bf;
+  font-size: 0.6875rem;
+  font-weight: 500;
   letter-spacing: 0.06em;
   white-space: nowrap;
   cursor: help;
 
   &__note {
-    color: #9a3412;
+    color: #4b5563;
     text-align: left;
   }
 }
@@ -40,9 +40,77 @@ th {
   background: #fff;
   color: #2793ff;
   border: 1px solid #7bf;
-  font-size: 0.5625rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.06em;
   white-space: nowrap;
   cursor: help;
+}
+
+/* ── Phone ─────────────────────────────────────────────────────────────── */
+.rvm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rvm__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgb(119 187 255 / 16%);
+  color: #12508f;
+}
+
+.rvm__list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  list-style: none;
+}
+
+.rvm__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+
+  & + & {
+    border-top: 1px solid #f3f4f6;
+  }
+}
+
+.rvm__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rvm__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rvm__grade {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgb(119 187 255 / 20%);
+  color: #12508f;
+}
+
+.rvm__grade--fail {
+  background: #fdecef;
+  color: #b4294c;
 }

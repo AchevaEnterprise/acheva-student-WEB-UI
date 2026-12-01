@@ -48,6 +48,10 @@ export class ChatThread {
 
   readonly sendMessage = output<string>();
 
+  /** Phone: a back arrow in the header, to the list of conversations. */
+  readonly showBack = input<boolean>(false);
+  readonly back = output<void>();
+
   readonly draft = signal('');
 
   /**

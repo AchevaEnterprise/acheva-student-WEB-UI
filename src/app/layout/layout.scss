@@ -19,3 +19,30 @@
 .layout__content--full-bleed .layout__outlet {
   overflow: hidden;
 }
+
+/* ── Phone ──────────────────────────────────────────────────────────────── */
+.m-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #f4f7fa;
+}
+
+.m-shell__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.m-shell__outlet {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.m-shell__content--full-bleed .m-shell__outlet {
+  overflow: hidden;
+}

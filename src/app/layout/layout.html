@@ -1,19 +1,39 @@
-<app-side-bar (toggleSideNav)="onToggleSideNav($event)" />
+@if (isMobile()) {
+  <!-- Phone (2026-11-30): a compact top bar, the page, and the tab bar at the
+       foot — a flex column the height of the visible screen, so the page
+       scrolls between the two bars and nothing hides under them. -->
+  <div class="m-shell">
+    @if (!hideTabs()) {
+      <app-tool-bar [compact]="true" />
+    }
+    <div class="m-shell__content" [class.m-shell__content--full-bleed]="fullBleed()">
+      <app-account-status-banner />
+      <main class="m-shell__outlet">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+    @if (!hideTabs()) {
+      <app-bottom-nav />
+    }
+  </div>
+} @else {
+  <app-side-bar (toggleSideNav)="onToggleSideNav($event)" />
 
-<div
-  class="w-[calc(100%_-_5rem)] h-[100vh] overflow-hidden ml-[5rem] z-0 relative top-0 bg-[#f4f7fa] transition-all duration-300 ease-in-out"
-  [class]="getBodyClass()"
->
-  <app-tool-bar />
+  <div
+    class="w-[calc(100%_-_5rem)] h-[100vh] overflow-hidden ml-[5rem] z-0 relative top-0 bg-[#f4f7fa] transition-all duration-300 ease-in-out"
+    [class]="getBodyClass()"
+  >
+    <app-tool-bar />
 
-  <!-- A column, not a scrolling block: the banner takes the height it needs
-       and the routed page gets the rest. A page that scrolls internally (the
-       chat) can then fill exactly what is left, instead of being pushed past
-       the bottom by whatever the banner happens to be showing today. -->
-  <div class="layout__content" [class.layout__content--full-bleed]="fullBleed()">
-    <app-account-status-banner />
-    <div class="layout__outlet">
-      <router-outlet></router-outlet>
+    <!-- A column, not a scrolling block: the banner takes the height it needs
+         and the routed page gets the rest. A page that scrolls internally (the
+         chat) can then fill exactly what is left, instead of being pushed past
+         the bottom by whatever the banner happens to be showing today. -->
+    <div class="layout__content" [class.layout__content--full-bleed]="fullBleed()">
+      <app-account-status-banner />
+      <div class="layout__outlet">
+        <router-outlet></router-outlet>
+      </div>
     </div>
   </div>
-</div>
+}

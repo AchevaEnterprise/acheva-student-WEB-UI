@@ -27,7 +27,7 @@
           Back to school fees
         </a>
         @if (stillOwing()) {
-          <button type="button" class="link-btn acva-para-1" (click)="uploadAnother()">
+          <button type="button" class="link-btn tap acva-para-1" (click)="uploadAnother()">
             Upload another receipt
           </button>
         }
@@ -35,7 +35,7 @@
     </app-payment-success>
   } @else {
   <header class="upload__head">
-    <a class="upload__back acva-caption" routerLink="/school-fees">← School Fees</a>
+    <a class="upload__back tap acva-caption" routerLink="/school-fees">← School Fees</a>
     <h1 class="acva-para-3 fw-500 m-0">Upload a school fees receipt</h1>
     <p class="acva-caption text-neutral-500 m-0">
       For school fees paid at the bank, on Remita, or by a parent or guardian.
@@ -78,7 +78,7 @@
               <span class="file__name acva-caption">
                 {{ chosen.file.name }} · {{ size(chosen.file) }}
               </span>
-              <button type="button" class="link-btn acva-caption" (click)="remove('schoolFeeReceipt')">
+              <button type="button" class="link-btn tap acva-caption" (click)="remove('schoolFeeReceipt')">
                 Remove
               </button>
             </div>
@@ -117,7 +117,7 @@
               <span class="file__name acva-caption">
                 {{ chosen.file.name }} · {{ size(chosen.file) }}
               </span>
-              <button type="button" class="link-btn acva-caption" (click)="remove('remitaReceipt')">
+              <button type="button" class="link-btn tap acva-caption" (click)="remove('remitaReceipt')">
                 Remove
               </button>
             </div>
@@ -207,7 +207,7 @@
         >
           {{ saving() ? 'Uploading…' : 'Upload receipt' }}
         </button>
-        <a class="link-btn acva-para-1" routerLink="/school-fees">Cancel</a>
+        <a class="link-btn tap acva-para-1" routerLink="/school-fees">Cancel</a>
       </div>
     </div>
   }

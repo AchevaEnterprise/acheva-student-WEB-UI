@@ -4,6 +4,7 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -11,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 
 import { ToastService } from '../../core/utility/toast.service';
+import { ViewportService } from '../../core/services/viewport';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { ChatThread } from './components/chat-thread/chat-thread';
 import {
@@ -49,6 +51,8 @@ export class Messages implements OnInit {
   private readonly messaging = inject(MessagingService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly viewport = inject(ViewportService);
+  readonly isMobile = this.viewport.isMobile;
 
   readonly conversations = signal<IConversationSummary[]>([]);
   readonly messages = signal<IMessage[]>([]);
@@ -92,6 +96,19 @@ export class Messages implements OnInit {
         },
         error: () => this.loadingInbox.set(false),
       });
+  }
+
+  constructor() {
+    // Phone: an open conversation takes the whole screen, composer at the
+    // foot, so the tab bar steps aside — and comes back when it closes.
+    effect(() => this.viewport.hideTabs.set(this.isMobile() && !!this.active()));
+    this.destroyRef.onDestroy(() => this.viewport.hideTabs.set(false));
+  }
+
+  /** Phone: back from a conversation to the list. */
+  closeThread(): void {
+    this.active.set(null);
+    this.messaging.setActiveConversation(null);
   }
 
   open(conversation: IConversationSummary): void {

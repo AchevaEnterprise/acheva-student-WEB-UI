@@ -1,18 +1,54 @@
-<!-- Stacked on phones: at 23% the level list was a sliver ("10 / 20 / Ac"). -->
-<div class="grid grid-cols-1 md:grid-cols-[23%_1fr] gap-4 h-full">
-  <app-results-list (viewSessionResultEvent)="viewResult($event)" />
+@if (isMobile()) {
+  <!-- Phone (2026-11-30): the list of levels, and a level's results as its
+       own screen. The level is in the address bar, so the phone's back
+       gesture returns to the list. -->
+  @if (!openLevel()) {
+    <app-results-list (viewSessionResultEvent)="viewResult($event)" />
+  } @else {
+    <section class="rmob">
+      <button type="button" class="rmob__back acva-para-1 fw-500" (click)="closeLevel()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
+        All results
+      </button>
+      <h2 class="acva-heading-6 fw-500 m-0">{{ openLevelLabel() }}</h2>
+      <p class="acva-para-1 text-neutral-500 m-0">{{ filter().session }} academic session</p>
 
-  <div class="grid lg:grid-cols-[1fr_22%] grid-cols-1 gap-4 h-full">
-    <app-result-view
-      [results]="preview()"
-      [gpa]="GPA()"
-      [semester]="semester()"
-      [loading]="loading()"
-    />
-    <app-result-preview
-      [studentResults]="results()"
-      [semester]="semester()"
-      (semsterEvent)="getSemesterResult($event)"
-    />
+      <div class="rmob__seg" role="tablist" aria-label="Semester">
+        @for (option of semesterOptions; track option.value) {
+          <button
+            type="button"
+            role="tab"
+            class="rmob__seg-btn acva-para-1"
+            [class.rmob__seg-btn--on]="semester() === option.value"
+            [attr.aria-selected]="semester() === option.value"
+            [disabled]="!hasSemester(option.value)"
+            (click)="showSemester(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+
+      <app-result-view [results]="preview()" [gpa]="GPA()" [semester]="semester()" [loading]="loading()" />
+    </section>
+  }
+} @else {
+  <!-- Stacked on phones: at 23% the level list was a sliver ("10 / 20 / Ac"). -->
+  <div class="grid grid-cols-1 md:grid-cols-[23%_1fr] gap-4 h-full">
+    <app-results-list (viewSessionResultEvent)="viewResult($event)" />
+
+    <div class="grid lg:grid-cols-[1fr_22%] grid-cols-1 gap-4 h-full">
+      <app-result-view
+        [results]="preview()"
+        [gpa]="GPA()"
+        [semester]="semester()"
+        [loading]="loading()"
+      />
+      <app-result-preview
+        [studentResults]="results()"
+        [semester]="semester()"
+        (semsterEvent)="getSemesterResult($event)"
+      />
+    </div>
   </div>
-</div>
+}

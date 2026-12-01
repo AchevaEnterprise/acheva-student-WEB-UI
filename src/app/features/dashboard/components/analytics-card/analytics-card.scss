@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.acard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.acard__icon {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.acard__body {
+  min-width: 0;
+}
+
+.acard__count {
+  overflow-wrap: anywhere;
+}

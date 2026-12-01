@@ -1,0 +1,13 @@
+// The phone's "More" sheet (2026-11-30): rounded top, edge to edge, never
+// taller than most of the screen.
+.more-sheet-panel.mat-bottom-sheet-container {
+  min-width: 100vw;
+  max-height: 88dvh;
+  padding: 0;
+  border-radius: 20px 20px 0 0;
+}
+
+// A dialog that takes the whole phone screen.
+.full-screen-dialog .mat-mdc-dialog-surface {
+  border-radius: 0;
+}
