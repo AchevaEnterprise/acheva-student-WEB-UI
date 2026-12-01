@@ -78,7 +78,7 @@
           </mat-form-field>
 
           <a
-            class="acva-para-1 place-self-end text-blue-400 block float-right underline"
+            class="tap acva-para-1 place-self-end text-blue-400 float-right underline"
             routerLink="../password-reset"
           >
             Forgot your password?
@@ -89,7 +89,7 @@
 
     <div class="submit-section">
       <app-button
-        class="w-96"
+        class="w-full max-w-96"
         label="Log In"
         [disabled]="form.invalid"
         [loading]="isLoading()"

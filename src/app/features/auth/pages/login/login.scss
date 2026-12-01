@@ -63,6 +63,11 @@
       justify-content: center;
       padding-inline: 2rem;
       gap: 1rem;
+
+      // A phone: the button as wide as the fields above it.
+      @include acva-media-query-max(acva-sm) {
+        padding-inline: 0;
+      }
     }
 
     .logo-md {

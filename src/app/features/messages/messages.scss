@@ -265,3 +265,24 @@ $ground: #f7f9fb;
     border-bottom: 1px solid $border;
   }
 }
+
+/* Phone (2026-11-30): the inbox, or one conversation — never both. */
+@media (width <= 767px) {
+  .chat {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .chat__list {
+    border-bottom: 0;
+  }
+
+  // The top bar already says "Messages".
+  .list-head {
+    display: none;
+  }
+
+  .chat--threaded .chat__list,
+  .chat:not(.chat--threaded) .chat__thread {
+    display: none;
+  }
+}

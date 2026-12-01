@@ -10,12 +10,14 @@ import { loadProfile } from '../core/store/profile/profile.action';
 import { AuthenticationService } from '../features/auth/services/auth.service';
 import { MessagingService } from '../features/messages/services/messaging.service';
 import { AccountStatusBanner } from '../shared/account-status-banner/account-status-banner';
+import { ViewportService } from '../core/services/viewport';
+import { BottomNav } from './bottom-nav/bottom-nav';
 import { SideBar } from './side-bar/side-bar';
 import { ToolBar } from './tool-bar/tool-bar';
 
 @Component({
   selector: 'app-layout',
-  imports: [SideBar, ToolBar, RouterOutlet, AccountStatusBanner],
+  imports: [SideBar, ToolBar, RouterOutlet, AccountStatusBanner, BottomNav],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
@@ -30,6 +32,11 @@ export class Layout {
 
   /** Set by `account:changed`, so the move is announced once it has loaded. */
   private announceNextMove = false;
+
+  /** Phone: tab bar and compact top bar instead of the sidebar. */
+  private readonly viewport = inject(ViewportService);
+  readonly isMobile = this.viewport.isMobile;
+  readonly hideTabs = this.viewport.hideTabs;
 
   expanded = signal<boolean>(true);
   screenWidth = signal<number>(window.innerWidth);

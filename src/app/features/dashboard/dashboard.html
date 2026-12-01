@@ -1,25 +1,26 @@
-<div class="p-8">
+<div class="dash">
   <div>
-    <h1 class="acva-heading-4 fw-500">
-      {{ '' | greeting }}, {{ activeAccount()?.fullName | titlecase }}👋
+    <h1 class="fw-500 m-0" [class]="isMobile() ? 'acva-heading-6' : 'acva-heading-4'">
+      {{ '' | greeting }}, {{ activeAccount()?.fullName | titlecase }} 👋
     </h1>
-    <p class="acva-para-1 text-neutral-500">
-      {{ activeAccount()?.department?.name }}, {{ standing() }}
+    <p class="acva-para-1 text-neutral-500 m-0 mt-1">
+      {{ activeAccount()?.department?.name }} · {{ standing() }} · CGPA {{ cgpa() }}
     </p>
-    <p class="acva-para- text-neutral-500">CGPA: {{ cgpa() }}</p>
   </div>
 
   @if (duesOutstanding()) {
-    <div class="flex gap-4 flex-wrap justify-between items-center mt-8 mb-4">
-      <p class="text-red-400">
-        You have {{ duesOutstanding() }} of departmental dues outstanding for {{ duesSession() }}.
-      </p>
-      <app-button label="Pay Now" class="btn-sm" (clickEvent)="payResultFee()" />
-    </div>
+    <!-- Owed, not wrong: a brand-tinted card rather than red text. -->
+    <section class="dash__owed">
+      <div class="min-w-0">
+        <p class="acva-para-1 fw-500 m-0">Departmental dues outstanding</p>
+        <p class="acva-caption text-neutral-600 m-0">{{ duesOutstanding() }} for {{ duesSession() }}</p>
+      </div>
+      <app-button label="Pay now" class="btn-sm" (clickEvent)="payResultFee()" />
+    </section>
   }
 
-  <!-- ANALYTICS -->
-  <div class="grid lg:grid-cols-2 gap-4 mt-4">
+  <!-- ANALYTICS — two to a row on a phone. -->
+  <div class="grid grid-cols-2 gap-3 md:gap-4 mt-4">
     @if (loadingAnalytics()) {
       @for (card of [1, 2, 3, 4]; track card) {
         <div

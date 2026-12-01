@@ -1,95 +1,154 @@
-<div class="bg-[#fff] p-4 my-8 w-full rounded-lg">
-  @if (loading()) {
-    <div class="flex flex-col gap-3">
-      <app-skeleton width="60%" height="1.5rem" class="mx-auto" />
-      <app-skeleton width="40%" height="1rem" class="mx-auto" />
-      <div class="flex justify-between mt-6 mb-2">
-        <app-skeleton width="30%" height="1rem" />
-        <app-skeleton width="15%" height="1rem" />
-        <app-skeleton width="20%" height="1rem" />
-      </div>
-      <app-skeleton width="100%" height="2.5rem" />
-      @for (row of [1, 2, 3, 4, 5, 6]; track row) {
-        <app-skeleton width="100%" height="2rem" />
+@if (isMobile()) {
+  <!-- Phone (2026-11-30): one row per course — code and scores, the grade
+       to the right. The seven-column table only scrolled sideways. -->
+  <div class="rvm">
+    @if (loading()) {
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <app-skeleton width="100%" height="4rem" radius="12px" />
       }
-    </div>
-  } @else {
-    @if (results().length > 0) {
-      <header class="text-center">
-        <h2 class="font-semibold text-[1.5rem]">
-          {{ resultData().department | uppercase }}
-        </h2>
-        <h4 class="font-medium text-[1rem]">{{ resultData().faculty | uppercase }}</h4>
-        <h5 class="font-medium text-[1rem]">{{ resultData().school | uppercase }}</h5>
-        <!-- <p>P.M.B 1526, OWERRI, IMO STATE</p> -->
-      </header>
-
-      <div class="mt-8 flex gap-4 justify-between mb-6 text-[.89rem]">
-        <p class="font-semibold">{{ resultData().fullName | uppercase }}</p>
-        <p>GPA: {{ (gpa() | number: '1.2-2') || 0.0 }}</p>
-        <p>{{ semester() }}</p>
+    } @else if (results().length > 0) {
+      <div class="rvm__summary">
+        <div>
+          <p class="acva-caption text-neutral-500 m-0">GPA</p>
+          <p class="acva-heading-5 fw-500 m-0">{{ (gpa() | number: '1.2-2') || '0.00' }}</p>
+        </div>
+        <p class="acva-para-1 fw-500 m-0">
+          {{ results().length }} {{ results().length === 1 ? 'course' : 'courses' }}
+        </p>
       </div>
-
-      <!-- Seven columns do not fit a phone: scroll the table, not the page. -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-center">
-          <thead class="border-t-[1px] border-b-[1px] border-gray-400">
-            <tr>
-              <th>COURSE CODE</th>
-              <th>TEST</th>
-              <th>LAB</th>
-              <th>EXAM</th>
-              <th>TOTAL</th>
-              <th>FINAL GRADE</th>
-              <th>STATUS</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (result of results(); track result) {
-              <tr>
-                <td>{{ result.courseCode }}</td>
-                <td>{{ result.test }}</td>
-                <td>{{ result.lab }}</td>
-                <td>{{ result.exam }}</td>
-                <td>{{ result.total }}</td>
-                <td>{{ result.grade }}</td>
-                <td class="flex flex-wrap justify-center items-center gap-2">
-                  <app-status-badge [status]="result.status" />
+      <ul class="rvm__list">
+        @for (result of results(); track result._id) {
+          <li class="rvm__row">
+            <div class="rvm__main">
+              <p class="acva-para-2 fw-500 m-0">{{ result.courseCode }}</p>
+              <p class="acva-caption text-neutral-500 m-0">
+                Test {{ result.test }} · Lab {{ result.lab ?? '—' }} · Exam {{ result.exam }} · Total
+                {{ result.total }}
+              </p>
+              @if (result.moderated || result.awaitingRegistrationDecision) {
+                <div class="rvm__chips">
                   @if (result.moderated) {
-                    <span
-                      class="moderated-chip"
-                      title="This score was replaced through the moderation workflow"
-                    >
-                      MODERATED
-                    </span>
+                    <span class="moderated-chip">MODERATED</span>
                   }
                   @if (result.awaitingRegistrationDecision) {
-                    <span
-                      class="pending-registration"
-                      title="You were not registered for this course. Your Course Advisor must confirm the registration before this score counts toward your CGPA."
-                    >
-                      PENDING CA
-                    </span>
+                    <span class="pending-registration">PENDING CA</span>
                   }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
+                </div>
+              }
+            </div>
+            <span
+              class="rvm__grade acva-para-3 fw-500"
+              [class.rvm__grade--fail]="result.grade === 'F'"
+              [attr.aria-label]="'Grade ' + result.grade + ', ' + result.status"
+              >{{ result.grade }}</span
+            >
+          </li>
+        }
+      </ul>
       @if (hasPendingRegistration()) {
-        <p class="pending-registration__note acva-caption mt-4">
-          <strong>Pending confirmation from your Course Advisor.</strong>
-          You have a score for a course you were not registered for. It is shown here in full, but
-          does not count toward your CGPA until your Course Advisor confirms the registration.
-          Contact them if this looks wrong.
+        <p class="pending-registration__note acva-caption">
+          A score marked PENDING CA is for a course you were not registered for. It does not count
+          toward your CGPA until your Course Advisor confirms the registration.
         </p>
       }
-
-      <p class="font-medium mt-20">Registration Number: {{ resultData().registrationNumber }}</p>
     } @else {
       <app-empty-state />
     }
-  }
-</div>
+  </div>
+} @else {
+  <div class="bg-[#fff] p-4 my-8 w-full rounded-lg">
+    @if (loading()) {
+      <div class="flex flex-col gap-3">
+        <app-skeleton width="60%" height="1.5rem" class="mx-auto" />
+        <app-skeleton width="40%" height="1rem" class="mx-auto" />
+        <div class="flex justify-between mt-6 mb-2">
+          <app-skeleton width="30%" height="1rem" />
+          <app-skeleton width="15%" height="1rem" />
+          <app-skeleton width="20%" height="1rem" />
+        </div>
+        <app-skeleton width="100%" height="2.5rem" />
+        @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+          <app-skeleton width="100%" height="2rem" />
+        }
+      </div>
+    } @else {
+      @if (results().length > 0) {
+        <header class="text-center">
+          <h2 class="font-semibold text-[1.5rem]">
+            {{ resultData().department | uppercase }}
+          </h2>
+          <h4 class="font-medium text-[1rem]">{{ resultData().faculty | uppercase }}</h4>
+          <h5 class="font-medium text-[1rem]">{{ resultData().school | uppercase }}</h5>
+          <!-- <p>P.M.B 1526, OWERRI, IMO STATE</p> -->
+        </header>
+
+        <div class="mt-8 flex gap-4 justify-between mb-6 text-[.89rem]">
+          <p class="font-semibold">{{ resultData().fullName | uppercase }}</p>
+          <p>GPA: {{ (gpa() | number: '1.2-2') || 0.0 }}</p>
+          <p>{{ semester() }}</p>
+        </div>
+
+        <!-- Seven columns do not fit a phone: scroll the table, not the page. -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-center">
+            <thead class="border-t-[1px] border-b-[1px] border-gray-400">
+              <tr>
+                <th>COURSE CODE</th>
+                <th>TEST</th>
+                <th>LAB</th>
+                <th>EXAM</th>
+                <th>TOTAL</th>
+                <th>FINAL GRADE</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (result of results(); track result) {
+                <tr>
+                  <td>{{ result.courseCode }}</td>
+                  <td>{{ result.test }}</td>
+                  <td>{{ result.lab }}</td>
+                  <td>{{ result.exam }}</td>
+                  <td>{{ result.total }}</td>
+                  <td>{{ result.grade }}</td>
+                  <td class="flex flex-wrap justify-center items-center gap-2">
+                    <app-status-badge [status]="result.status" />
+                    @if (result.moderated) {
+                      <span
+                        class="moderated-chip"
+                        title="This score was replaced through the moderation workflow"
+                      >
+                        MODERATED
+                      </span>
+                    }
+                    @if (result.awaitingRegistrationDecision) {
+                      <span
+                        class="pending-registration"
+                        title="You were not registered for this course. Your Course Advisor must confirm the registration before this score counts toward your CGPA."
+                      >
+                        PENDING CA
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (hasPendingRegistration()) {
+          <p class="pending-registration__note acva-caption mt-4">
+            <strong>Pending confirmation from your Course Advisor.</strong>
+            You have a score for a course you were not registered for. It is shown here in full, but
+            does not count toward your CGPA until your Course Advisor confirms the registration.
+            Contact them if this looks wrong.
+          </p>
+        }
+
+        <p class="font-medium mt-20">Registration Number: {{ resultData().registrationNumber }}</p>
+      } @else {
+        <app-empty-state />
+      }
+    }
+  </div>
+}

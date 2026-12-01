@@ -1,4 +1,5 @@
 import { standingLabel } from '../../core/utility/standing-label';
+import { ViewportService } from '../../core/services/viewport';
 import { TitleCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -148,6 +149,7 @@ export class Dashboard implements OnInit {
   activeAccount = this.authService.activeAccount;
   /** "300 Level", "Extra Year 1" or "Graduated". */
   readonly standing = computed(() => standingLabel(this.activeAccount()));
+  readonly isMobile = inject(ViewportService).isMobile;
   chart = signal<{ courseCode: string; total: number }[]>([]);
   SemesterEnum = SemesterEnum;
   activities = signal<INotification[]>([]);

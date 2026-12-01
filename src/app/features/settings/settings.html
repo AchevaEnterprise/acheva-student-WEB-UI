@@ -1,6 +1,19 @@
-<div class="grid grid-cols-1 md:grid-cols-[32%_1fr] gap-4 h-full">
+@if (isMobile()) {
+  <!-- Phone (2026-11-30): the menu, or the page chosen from it. -->
+  @if (atMenu()) {
+    <div class="p-4">
+      <app-settings-menu-list [menu]="settings" />
+    </div>
+  } @else {
+    <div class="p-4">
+      <router-outlet></router-outlet>
+    </div>
+  }
+} @else {
+  <div class="grid grid-cols-1 md:grid-cols-[32%_1fr] gap-4 h-full">
     <app-settings-menu-list [menu]="settings" />
     <div class="p-4 md:p-8">
-        <router-outlet></router-outlet>
+      <router-outlet></router-outlet>
     </div>
-</div>
+  </div>
+}

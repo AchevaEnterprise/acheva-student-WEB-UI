@@ -1,0 +1,35 @@
+// Phone-wide rules (2026-11-30): what every page needs on a touch screen,
+// so no page has to remember them.
+@media (width <= 767px) {
+  // A thumb, not a cursor: 44 px is the smallest dependable target.
+  .mat-mdc-button-base:not(.mat-mdc-icon-button) {
+    min-height: 44px;
+  }
+
+  // Material sizes icon buttons at (0,2,0); match it to win on order.
+  .mat-calendar-controls .mat-mdc-icon-button.mat-mdc-button-base {
+    --mat-icon-button-state-layer-size: 44px;
+
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+
+  // A text link or button that is the thing to tap: same look, 44 px to hit.
+  .tap {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // The top bar already names the page; its heading would say it twice.
+  .page-title {
+    display: none;
+  }
+
+  // The smallest type on a phone is 11 px (timestamps, footnotes).
+  .acva-footer {
+    font-size: 0.6875rem;
+  }
+}

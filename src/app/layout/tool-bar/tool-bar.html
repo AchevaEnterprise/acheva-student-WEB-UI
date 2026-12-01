@@ -1,49 +1,76 @@
-<div class="h-[5rem] border-b-[1px] border-b-[#D2D1D1] flex justify-between items-center gap-4 px-4 sm:px-[2rem]">
-  <div>
-    @if (breadcrumbs().length > 0) {
-      <div class="flex items-center gap-2 text-sm mb-1">
-        @for (breadcrumb of breadcrumbs(); track $index) {
-          @if ($index > 0) {
-            <span class="text-gray-400">></span>
-          }
-          @if (breadcrumb.link && $index < breadcrumbs().length - 1) {
-            <button class="text-blue-600 hover:text-blue-800" (click)="navigateTo(breadcrumb.link)">
-              {{ breadcrumb.label }}
-            </button>
-          } @else {
-            <span class="text-gray-600">{{ breadcrumb.label }}</span>
-          }
-        }
-      </div>
+@if (compact()) {
+  <!-- Phone: one 56 px row — back (on a page below another), the title, the
+       bell and the student's own avatar, which opens More. -->
+  <header class="mbar">
+    @if (backLink(); as back) {
+      <button type="button" class="mbar__icon-btn" aria-label="Back" (click)="navigateTo(back)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
+      </button>
     }
-    <h3 class="acva-heading-6 fw-500">{{ pageTitle() }}</h3>
-  </div>
-
-  <div class="flex items-center gap-4">
-    <button class="cursor-pointer" [matBadge]="badgeCount()" (click)="openNotification()">
-      <app-svg
-        svgWidth="1.5rem"
-        svgHeight="1.5rem"
-        src="icons/general/notification-bell.svg"
-      ></app-svg>
+    <h1 class="mbar__title acva-para-3 fw-500">{{ pageTitle() }}</h1>
+    <button
+      type="button"
+      class="mbar__icon-btn"
+      [attr.aria-label]="unreadCount() ? unreadCount() + ' unread notifications' : 'Notifications'"
+      (click)="openNotification()"
+    >
+      <app-svg svgWidth="1.5rem" svgHeight="1.5rem" src="icons/general/notification-bell.svg"></app-svg>
+      @if (unreadCount() > 0) {
+        <span class="mbar__badge acva-caption">{{ badgeCount() }}</span>
+      }
     </button>
+    <button type="button" class="mbar__avatar" aria-label="Account and more" (click)="openAccount()">
+      {{ initial() }}
+    </button>
+  </header>
+} @else {
+  <div class="h-[5rem] border-b-[1px] border-b-[#D2D1D1] flex justify-between items-center gap-4 px-4 sm:px-[2rem]">
+    <div>
+      @if (breadcrumbs().length > 0) {
+        <div class="flex items-center gap-2 text-sm mb-1">
+          @for (breadcrumb of breadcrumbs(); track $index) {
+            @if ($index > 0) {
+              <span class="text-gray-400">></span>
+            }
+            @if (breadcrumb.link && $index < breadcrumbs().length - 1) {
+              <button class="text-blue-600 hover:text-blue-800" (click)="navigateTo(breadcrumb.link)">
+                {{ breadcrumb.label }}
+              </button>
+            } @else {
+              <span class="text-gray-600">{{ breadcrumb.label }}</span>
+            }
+          }
+        </div>
+      }
+      <h3 class="acva-heading-6 fw-500">{{ pageTitle() }}</h3>
+    </div>
 
-    <div class="flex items-center gap-3 cursor-pointer">
-      <img
-        src=""
-        [appImageFallback]="'icons/general/profile-pic-placeholder.svg'"
-        alt="Avatar"
-        class="w-8 h-8 aspect-square object-cover rounded-full"
-      />
+    <div class="flex items-center gap-4">
+      <button class="cursor-pointer" [matBadge]="badgeCount()" (click)="openNotification()">
+        <app-svg
+          svgWidth="1.5rem"
+          svgHeight="1.5rem"
+          src="icons/general/notification-bell.svg"
+        ></app-svg>
+      </button>
 
-      <!-- Hidden on phones: the name and department wrapped to four lines
-           and spilled out of the fixed-height bar. -->
-      <div class="hidden sm:block">
-        <p class="font-medium">
-          {{ activeAccount()?.fullName | titlecase }}
-        </p>
-        <p class="text-neutral-500 text-sm">Student ({{ activeAccount()?.department?.name }})</p>
+      <div class="flex items-center gap-3 cursor-pointer">
+        <img
+          src=""
+          [appImageFallback]="'icons/general/profile-pic-placeholder.svg'"
+          alt="Avatar"
+          class="w-8 h-8 aspect-square object-cover rounded-full"
+        />
+
+        <!-- Hidden on phones: the name and department wrapped to four lines
+             and spilled out of the fixed-height bar. -->
+        <div class="hidden sm:block">
+          <p class="font-medium">
+            {{ activeAccount()?.fullName | titlecase }}
+          </p>
+          <p class="text-neutral-500 text-sm">Student ({{ activeAccount()?.department?.name }})</p>
+        </div>
       </div>
     </div>
   </div>
-</div>
+}

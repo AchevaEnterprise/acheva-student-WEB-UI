@@ -106,7 +106,7 @@
     padding: 10px 12px;
     color: #6b7280;
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     border-bottom: 1px solid #e5e7eb;
@@ -127,8 +127,8 @@
   display: inline-block;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.625rem;
-  font-weight: 700;
+  font-size: 0.6875rem;
+  font-weight: 500;
   letter-spacing: 0.04em;
 
   &--compulsory {
@@ -256,4 +256,64 @@
   border: 1px solid #fed7aa;
   font-size: 0.625rem;
   font-weight: 700;
+}
+
+/* Phone (2026-11-30): each course a small card — code and type on the first
+   line, the title beneath, then the units. Four columns cut the type chip
+   off at 390 px. */
+@media (width <= 767px) {
+  .sreg-table thead {
+    display: none;
+  }
+
+  .sreg-table,
+  .sreg-table tbody {
+    display: block;
+  }
+
+  .sreg-table tr {
+    display: grid;
+    grid-template-areas:
+      'code type'
+      'title title'
+      'units units';
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .sreg-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .sreg-table td {
+    display: block;
+    padding: 0;
+    border: none;
+  }
+
+  .sreg-table td:nth-child(1) {
+    grid-area: code;
+  }
+
+  .sreg-table td:nth-child(2) {
+    grid-area: title;
+    color: #374151;
+  }
+
+  .sreg-table td:nth-child(3) {
+    grid-area: units;
+    color: #6b7280;
+  }
+
+  .sreg-table td:nth-child(3)::after {
+    content: ' units';
+  }
+
+  .sreg-table td:nth-child(4) {
+    grid-area: type;
+    align-self: start;
+    color: #6b7280;
+  }
 }

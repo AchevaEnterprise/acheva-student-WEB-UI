@@ -1,0 +1,22 @@
+/* Page padding: 16px on a phone, 32px from tablets up (2026-11-30). */
+.dash {
+  padding: 16px;
+
+  @media (width >= 768px) {
+    padding: 32px;
+  }
+}
+
+.dash__owed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid rgb(119 187 255 / 60%);
+  border-radius: 16px;
+  background: rgb(119 187 255 / 16%);
+  color: #12508f;
+}

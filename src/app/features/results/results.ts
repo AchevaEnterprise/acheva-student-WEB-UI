@@ -1,4 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { LevelsEnum, SemesterEnum } from '../../core/models/school.model';
 import { IResult, IStudentResult } from '../../core/models/student.model';
@@ -6,6 +15,8 @@ import { StudentService } from '../../core/services/student';
 import { ResultPreview } from './components/result-preview/result-preview';
 import { ResultView } from './components/result-view/result-view';
 import { IResultSessions, ResultsList } from './components/results-list/results-list';
+import { ViewportService } from '../../core/services/viewport';
+import { levelLabel } from '../../core/utility/standing-label';
 
 export interface IStudentResultSemesterRecords {
   firstSemsterResult: IStudentResult | null;
@@ -14,12 +25,42 @@ export interface IStudentResultSemesterRecords {
 
 @Component({
   selector: 'app-results',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ResultsList, ResultView, ResultPreview],
   templateUrl: './results.html',
   styleUrl: './results.scss',
 })
 export class Results {
   private readonly studentService = inject(StudentService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Phone: the list, or one level's results (from the address bar). */
+  readonly isMobile = inject(ViewportService).isMobile;
+  readonly openLevel = signal<string | null>(null);
+  readonly openLevelLabel = computed(() => levelLabel(this.openLevel()));
+  readonly semesterOptions = [
+    { value: SemesterEnum.FIRST, label: '1st Semester' },
+    { value: SemesterEnum.SECOND, label: '2nd Semester' },
+  ];
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
+      const level = params.get('level');
+      const session = params.get('session');
+      this.openLevel.set(level && session ? level : null);
+      if (
+        level &&
+        session &&
+        (level !== this.filter().level ||
+          session !== this.filter().session ||
+          !this.preview().length)
+      ) {
+        this.filter.set({ session, level: level as LevelsEnum });
+        this.getResult();
+      }
+    });
+  }
 
   GPA = signal<number>(0);
   preview = signal<IResult[]>([]);
@@ -73,6 +114,11 @@ export class Results {
 
   viewResult(sessionData: IResultSessions) {
     const { session, level } = sessionData;
+    if (this.isMobile()) {
+      // The address bar drives the phone's detail screen (and its back gesture).
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { level, session } });
+      return;
+    }
     this.filter.update((filter) => {
       filter.session = session;
       filter.level = level;
@@ -88,5 +134,23 @@ export class Results {
     this.GPA.set(gpa);
     this.semester.set(semester);
     this.preview.set(results);
+  }
+
+  closeLevel(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+  }
+
+  hasSemester(semester: SemesterEnum): boolean {
+    const records = this.results();
+    const record =
+      semester === SemesterEnum.FIRST ? records.firstSemsterResult : records.secondSemesterResult;
+    return !!record?.results?.length;
+  }
+
+  showSemester(semester: SemesterEnum): void {
+    const records = this.results();
+    const record =
+      semester === SemesterEnum.FIRST ? records.firstSemsterResult : records.secondSemesterResult;
+    if (record) this.getSemesterResult({ ...record, semester });
   }
 }
