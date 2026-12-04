@@ -10,7 +10,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 
-import { formatNaira, toKobo, toNaira } from '../../core/naira';
+import { formatNaira, toKobo } from '../../core/naira';
+import { MoneyInputDirective } from '../../core/directives/money-input.directive';
+import { nairaInputValue } from '../../core/money-input';
 import { ToastService } from '../../core/utility/toast.service';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { IDuesStandingPage, PaymentChoice } from './models/dues.model';
@@ -58,7 +60,7 @@ import { deadlinePassed } from '../../core/utility/deadline';
 @Component({
   selector: 'app-dues',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, Skeleton],
+  imports: [DatePipe, Skeleton, MoneyInputDirective],
   templateUrl: './dues.html',
   styleUrl: './dues.scss',
 })
@@ -154,7 +156,7 @@ export class Dues implements OnInit {
           this.page.set(resp.data);
           this.selectedSession.set(resp.data.session);
           const suggested = resp.data.standing?.nextPayment?.suggestedKobo;
-          this.amountNaira.set(suggested ? String(toNaira(suggested)) : '');
+          this.amountNaira.set(nairaInputValue(suggested));
           this.loading.set(false);
         },
         error: (err) => {

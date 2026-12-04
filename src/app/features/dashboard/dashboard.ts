@@ -20,6 +20,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { IAnalytics, LevelsEnum, SemesterEnum } from '../../core/models/school.model';
 import { GreetingPipe } from '../../core/pipes/greeting.pipe';
+import { AcademicTerm } from '../../shared/academic-term/academic-term';
 import { Card } from '../../shared/card/card';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Skeleton } from '../../shared/skeleton/skeleton';
@@ -64,6 +65,7 @@ import { Activity } from './components/activity/activity';
     Button,
     Activity,
     Skeleton,
+    AcademicTerm,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',

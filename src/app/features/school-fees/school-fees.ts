@@ -11,7 +11,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
-import { formatNaira, toKobo, toNaira } from '../../core/naira';
+import { formatNaira, toKobo } from '../../core/naira';
+import { MoneyInputDirective } from '../../core/directives/money-input.directive';
+import { nairaInputValue } from '../../core/money-input';
 import { ToastService } from '../../core/utility/toast.service';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { ISchoolFeeReceipt, ISchoolFeesPage, PaymentChoice } from './models/school-fees.model';
@@ -43,7 +45,7 @@ interface IPaymentRow {
 @Component({
   selector: 'app-school-fees',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, Skeleton],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, Skeleton, MoneyInputDirective],
   templateUrl: './school-fees.html',
   styleUrls: ['../dues/dues.scss', './school-fees.scss'],
 })
@@ -216,7 +218,7 @@ export class SchoolFees implements OnInit {
         next: (resp) => {
           this.page.set(resp.data);
           const suggested = resp.data.standing?.nextPayment?.suggestedKobo;
-          this.amountNaira.set(suggested ? String(toNaira(suggested)) : '');
+          this.amountNaira.set(nairaInputValue(suggested));
           this.loading.set(false);
         },
         error: (err) => {

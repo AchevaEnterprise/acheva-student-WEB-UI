@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'fs';
-const API='http://localhost:3000', APP=process.env.APP ?? 'http://localhost:4200';
+const API='http://localhost:3000', APP=process.env.APP ?? 'http://localhost:4201';
 const login = process.env.LOGIN ?? '/auth/lecturers/signin';
 const email = process.env.EMAIL, pw = process.env.PW ?? 'Password8@';
 const res = await fetch(`${API}${login}`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email, password:pw})});

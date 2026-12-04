@@ -103,10 +103,8 @@
                 <input
                   id="fees-amount"
                   class="pay__input acva-para-1"
-                  type="number"
-                  inputmode="decimal"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                appMoneyInput
                   [value]="amountNaira()"
                   [readonly]="next.mustClear"
                   [attr.aria-describedby]="'fees-amount-rule'"
