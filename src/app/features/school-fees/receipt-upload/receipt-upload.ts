@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { formatNaira, toKobo } from '../../../core/naira';
+import { MoneyInputDirective } from '../../../core/directives/money-input.directive';
 import { ToastService } from '../../../core/utility/toast.service';
 import { PaymentHoldsService } from '../../../core/services/payment-holds';
 import {
@@ -50,7 +51,7 @@ interface IChosenFile {
 @Component({
   selector: 'app-receipt-upload',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Skeleton, PaymentSuccess],
+  imports: [RouterLink, Skeleton, PaymentSuccess, MoneyInputDirective],
   templateUrl: './receipt-upload.html',
   styleUrl: './receipt-upload.scss',
 })

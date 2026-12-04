@@ -1,11 +1,16 @@
 <div class="dash">
-  <div>
-    <h1 class="fw-500 m-0" [class]="isMobile() ? 'acva-heading-6' : 'acva-heading-4'">
-      {{ '' | greeting }}, {{ activeAccount()?.fullName | titlecase }} 👋
-    </h1>
-    <p class="acva-para-1 text-neutral-500 m-0 mt-1">
-      {{ activeAccount()?.department?.name }} · {{ standing() }} · CGPA {{ cgpa() }}
-    </p>
+  <!-- The greeting, and which session and semester it is — beside it on a
+       wide screen, under it on a phone. -->
+  <div class="dash__head">
+    <div class="min-w-0">
+      <h1 class="fw-500 m-0" [class]="isMobile() ? 'acva-heading-6' : 'acva-heading-4'">
+        {{ '' | greeting }}, {{ activeAccount()?.fullName | titlecase }} 👋
+      </h1>
+      <p class="acva-para-1 text-neutral-500 m-0 mt-1">
+        {{ activeAccount()?.department?.name }} · {{ standing() }} · CGPA {{ cgpa() }}
+      </p>
+    </div>
+    <app-academic-term />
   </div>
 
   @if (duesOutstanding()) {

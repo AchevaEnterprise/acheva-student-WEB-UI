@@ -7,6 +7,14 @@
   }
 }
 
+.dash__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
 .dash__owed {
   display: flex;
   flex-wrap: wrap;
