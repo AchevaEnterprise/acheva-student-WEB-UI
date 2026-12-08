@@ -7,6 +7,7 @@ import {
   buildReceiptPdf,
   receiptFileName,
 } from './receipt-pdf';
+import { qrDataUrl as makeQrDataUrl } from '../../../core/qr-code';
 
 /**
  * Turns a receipt payload into the PDF a student takes away.
@@ -70,13 +71,7 @@ export class ReceiptExportService {
    * when a scan fails entirely. `qrcode` loads only when a receipt does.
    */
   private async qrDataUrl(verifyUrl: string): Promise<string> {
-    const QRCode = await import('qrcode');
-    return QRCode.toDataURL(verifyUrl, {
-      errorCorrectionLevel: 'M',
-      margin: 1,
-      width: 240,
-      color: { dark: '#000000', light: '#FFFFFF' },
-    });
+    return makeQrDataUrl(verifyUrl);
   }
 
   private loadPdfMake(): Promise<PdfMakeStatic> {

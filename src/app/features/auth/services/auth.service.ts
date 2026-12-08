@@ -128,6 +128,9 @@ export class AuthenticationService {
 
   /** Record whether the student still owes their details, in memory and storage. */
   setDetailsRequired(required: boolean): void {
+    // A page opened fresh may not have read the stored account yet; without
+    // this the flag was never written and the guard sent them back to the form.
+    if (!this.activeAccount()) this.loadInitialSession();
     const current = this.activeAccount();
     if (!current) return;
     this.activeAccount.set({ ...current, detailsRequired: required });
