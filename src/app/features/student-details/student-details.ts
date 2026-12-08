@@ -12,7 +12,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
   IProgrammeOptionChoice,
@@ -64,7 +64,6 @@ export class StudentDetails implements OnInit {
   private readonly students = inject(StudentService);
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -211,12 +210,12 @@ export class StudentDetails implements OnInit {
     this.auth.logOut();
   }
 
-  /** Back where they were going — never off-site, never back to this form. */
+  /**
+   * The first time, the dashboard — always (the user, 2026-12-04). Editing
+   * from Settings → Profile goes back to the profile.
+   */
   private destination(): string {
-    if (this.editing()) return '/settings/profile';
-    const next = this.route.snapshot.queryParamMap.get('next') ?? '';
-    const safe = next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/details');
-    return safe ? next : '/dashboard';
+    return this.editing() ? '/settings/profile' : '/dashboard';
   }
 
   showError(control: keyof typeof this.form.controls): boolean {

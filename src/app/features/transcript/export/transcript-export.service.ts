@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { IAPIResponse } from '../../../core/models/api-response.model';
 import { IIssuedTranscript, ITranscript } from '../models/transcript.model';
 import { TranscriptProvenance, buildTranscriptPdf, transcriptFileName } from './transcript-pdf';
+import { qrDataUrl as makeQrDataUrl } from '../../../core/qr-code';
 
 /**
  * The student's own academic record, and the PDF they take away.
@@ -63,13 +64,7 @@ export class TranscriptExportService {
    * printed beside it in text anyway, for when a scan fails entirely.
    */
   async qrDataUrl(verifyUrl: string): Promise<string> {
-    const QRCode = await import('qrcode');
-    return QRCode.toDataURL(verifyUrl, {
-      errorCorrectionLevel: 'M',
-      margin: 1,
-      width: 240,
-      color: { dark: '#000000', light: '#FFFFFF' },
-    });
+    return makeQrDataUrl(verifyUrl);
   }
 
   async downloadPdf(transcript: ITranscript, provenance?: TranscriptProvenance): Promise<void> {

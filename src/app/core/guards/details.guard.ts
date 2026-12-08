@@ -14,10 +14,12 @@ import { StudentService } from '../services/student';
  * A failed check lets the student through — a network blip must not lock
  * someone out of their own results.
  *
- * Where they were going rides along as `next`, so a link from an email
- * ("See my results") still lands on the page it named once the form is done.
+ * Once the form is done they go to the dashboard, whatever page sent them
+ * here (the user, 2026-12-04). It used to carry that page along as `next`
+ * and return them to it, which read as "Save and continue did not take me
+ * to my dashboard".
  */
-export const detailsGuard: CanActivateFn = (_route, state) => {
+export const detailsGuard: CanActivateFn = () => {
   const auth = inject(AuthenticationService);
   const students = inject(StudentService);
   const router = inject(Router);
@@ -25,10 +27,7 @@ export const detailsGuard: CanActivateFn = (_route, state) => {
   if (!auth.activeAccount()) auth.loadInitialSession();
   if (auth.activeAccount()?.detailsRequired === false) return true;
 
-  const toForm = () =>
-    router.createUrlTree(['/details'], {
-      queryParams: state.url && state.url !== '/' ? { next: state.url } : {},
-    });
+  const toForm = () => router.createUrlTree(['/details']);
 
   return students.getMyDetails().pipe(
     map((resp) => {
