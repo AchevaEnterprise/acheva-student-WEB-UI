@@ -92,12 +92,15 @@
   }
 
   .text-link {
-    background: none;
-    border: none;
-    padding: 0;
+    background: #fff;
+    border: 1px solid #2793ff;
+    padding: 6px 12px;
     color: #2793ff;
     font: inherit;
+    font-size: 0.875rem;
     cursor: pointer;
+    border-radius: 8px;
+    text-decoration: none;
 
     &:hover {
       text-decoration: underline;

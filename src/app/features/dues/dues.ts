@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -60,7 +62,7 @@ import { deadlinePassed } from '../../core/utility/deadline';
 @Component({
   selector: 'app-dues',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, Skeleton, MoneyInputDirective],
+  imports: [DatePipe, Skeleton, MoneyInputDirective, MatFormFieldModule, MatSelectModule],
   templateUrl: './dues.html',
   styleUrl: './dues.scss',
 })

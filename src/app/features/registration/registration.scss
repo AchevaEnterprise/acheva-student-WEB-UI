@@ -42,7 +42,7 @@
   display: block;
   margin-top: 12px;
   color: #2793ff;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .sreg-summary {
@@ -167,17 +167,11 @@
 }
 
 .sreg-select {
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 0.85rem;
-  background: #fff;
+  width: 320px;
   max-width: 100%;
 
-  &:focus {
-    outline: none;
-    border-color: #2793ff;
+  mat-form-field {
+    width: 100%;
   }
 }
 
@@ -189,7 +183,7 @@
   color: #fff;
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
 
   &:disabled {

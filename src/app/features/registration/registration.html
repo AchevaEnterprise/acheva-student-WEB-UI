@@ -282,19 +282,23 @@
         </p>
         @for (group of electiveGroups(); track group.group) {
           <div class="sreg-group">
-            <span class="acva-caption fw-600">Group {{ group.group }}</span>
-            <select
-              class="sreg-select"
-              [disabled]="acting()"
-              (change)="swap(group, $event)"
-              [attr.aria-label]="'Elective for group ' + group.group"
-            >
-              @for (option of group.options; track option.courseId) {
-                <option [value]="option.courseId" [selected]="option.isCurrent">
-                  {{ option.label }}{{ option.isCurrent ? ' — current' : '' }}
-                </option>
-              }
-            </select>
+            <span class="acva-caption fw-500">Group {{ group.group }}</span>
+            <div class="sreg-select input-style-1 acheva-input">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-select
+                  [value]="currentCourse(group)"
+                  [disabled]="acting()"
+                  (selectionChange)="swap(group, $event)"
+                  [attr.aria-label]="'Elective for group ' + group.group"
+                >
+                  @for (option of group.options; track option.courseId) {
+                    <mat-option [value]="option.courseId">
+                      {{ option.label }}{{ option.isCurrent ? ' — current' : '' }}
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
           </div>
         }
       </section>
