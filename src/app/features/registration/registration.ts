@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
@@ -38,7 +40,7 @@ interface IElectiveGroupView {
 @Component({
   selector: 'app-registration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TitleCasePipe, DatePipe, RouterLink],
+  imports: [TitleCasePipe, DatePipe, RouterLink, MatFormFieldModule, MatSelectModule],
   templateUrl: './registration.html',
   styleUrl: './registration.scss',
 })
@@ -235,17 +237,26 @@ export class Registration implements OnInit {
       });
   }
 
-  swap(group: IElectiveGroupView, event: Event): void {
-    const target = (event.target as HTMLSelectElement).value;
+  /** The course the group's dropdown shows: the one registered now. */
+  currentCourse(group: IElectiveGroupView): string {
+    return group.options.find((option) => option.isCurrent)?.courseId ?? '';
+  }
+
+  swap(group: IElectiveGroupView, change: MatSelectChange): void {
+    const target = String(change.value ?? '');
     if (!target || !group.registered || target === String(group.registered.course)) {
       return;
     }
+    const current = this.currentCourse(group);
     this.mutate(
       {
         drop: [{ courseId: String(group.registered.course) }],
         add: [{ courseId: target }],
       },
-      'Elective swapped.'
+      'Elective swapped.',
+      // A refused swap leaves the registration as it was, so the box must
+      // show the registered course again, not the one just picked.
+      () => (change.source.value = current)
     );
   }
 
@@ -259,7 +270,8 @@ export class Registration implements OnInit {
 
   private mutate(
     body: { add?: { courseId: string }[]; drop?: { courseId: string }[] },
-    okText: string
+    okText: string,
+    onError?: () => void
   ): void {
     this.acting.set(true);
     this.message.set(null);
@@ -271,11 +283,13 @@ export class Registration implements OnInit {
           this.data.set(resp.data);
           this.message.set({ kind: 'ok', text: okText });
         },
-        error: (err: { error?: { message?: string } }) =>
+        error: (err: { error?: { message?: string } }) => {
+          onError?.();
           this.message.set({
             kind: 'error',
             text: err?.error?.message ?? 'The change was not allowed.',
-          }),
+          });
+        },
       });
   }
 

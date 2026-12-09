@@ -39,17 +39,11 @@ $muted: #6b7c8d;
 }
 
 .session__select {
-  padding: 8px 12px;
-  border: 1px solid #d8dee6;
-  border-radius: 8px;
-  background: #fff;
-  font-family: inherit;
-  color: $ink;
-}
+  min-width: 11rem;
 
-.session__select:focus {
-  outline: 2px solid $brand;
-  outline-offset: 1px;
+  mat-form-field {
+    width: 100%;
+  }
 }
 
 .notice {

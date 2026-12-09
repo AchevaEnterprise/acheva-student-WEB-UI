@@ -207,7 +207,7 @@ $ink: #10243a;
   border-radius: 999px;
   background: $brand;
   color: #fff;
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
 
   &:disabled {
@@ -221,12 +221,13 @@ $ink: #10243a;
 }
 
 .link-btn {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: $brand;
+  padding: 6px 12px;
+  border: 1px solid #2793ff;
+  background: #fff;
+  color: #2793ff;
   text-decoration: none;
   cursor: pointer;
+  border-radius: 8px;
 
   &:hover {
     text-decoration: underline;
