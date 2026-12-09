@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { IAPIResponse } from '../models/api-response.model';
+import { IEntryNotes } from '../models/entry-notes.model';
 import { LevelsEnum, SemesterEnum } from '../models/school.model';
 import { IStudentDetails, IUpdateStudentDetails } from '../models/student-details.model';
 import {
@@ -74,5 +75,12 @@ export class StudentService {
 
   getResultsBySessions(): Observable<IAPIResponse<IStudentSessionsResult[]>> {
     return this.http.get<IAPIResponse<IStudentSessionsResult[]>>(`${this.studentUrl}/sessions`);
+  }
+
+  /** What a Missing or Moderated tag on one of MY scores means (2026-12-09). */
+  getEntryNotes(entryId: string): Observable<IEntryNotes> {
+    return this.http
+      .get<IAPIResponse<IEntryNotes>>(`${this.studentUrl}/my-results/entries/${entryId}/notes`)
+      .pipe(map((response) => response.data));
   }
 }

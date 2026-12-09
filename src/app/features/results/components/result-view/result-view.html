@@ -22,13 +22,46 @@
             <div class="rvm__main">
               <p class="acva-para-2 fw-500 m-0">{{ result.courseCode }}</p>
               <p class="acva-caption text-neutral-500 m-0">
-                Test {{ result.test }} · Lab {{ result.lab ?? '—' }} · Exam {{ result.exam }} · Total
+                Test {{ result.test }}{{ partMissing(result, 'TEST') ? ' (missing)' : '' }} · Lab
+                {{ result.lab ?? '—' }}{{ partMissing(result, 'LAB') ? ' (missing)' : '' }} · Exam
+                {{ result.exam }}{{ partMissing(result, 'EXAM') ? ' (missing)' : '' }} · Total
                 {{ result.total }}
               </p>
-              @if (result.moderated || result.awaitingRegistrationDecision) {
+              @if (
+                result.moderated ||
+                result.awaitingRegistrationDecision ||
+                result.missingMarks?.length
+              ) {
                 <div class="rvm__chips">
+                  @if (result.missingMarks?.length) {
+                    <button
+                      type="button"
+                      class="score-tag score-tag--missing tap"
+                      [title]="missingTitle(result)"
+                      (click)="openNotes(result)"
+                    >
+                      Missing
+                    </button>
+                  }
                   @if (result.moderated) {
-                    <span class="moderated-chip">MODERATED</span>
+                    <button
+                      type="button"
+                      class="score-tag tap"
+                      title="This score was moderated — tap for details"
+                      (click)="openNotes(result)"
+                    >
+                      Moderated
+                    </button>
+                  }
+                  @if (result.corrected) {
+                    <button
+                      type="button"
+                      class="score-tag score-tag--corrected tap"
+                      title="This score was corrected after it was published — tap for details"
+                      (click)="openNotes(result)"
+                    >
+                      Corrected
+                    </button>
                   }
                   @if (result.awaitingRegistrationDecision) {
                     <span class="pending-registration">PENDING CA</span>
@@ -45,6 +78,12 @@
           </li>
         }
       </ul>
+      @if (hasMissingMarks()) {
+        <p class="missing-marks__note acva-caption">
+          A score tagged Missing has a part — a lost exam script, test or lab score — counted as 0
+          until it is corrected. A missing exam is graded F. Tap the tag for details.
+        </p>
+      }
       @if (hasPendingRegistration()) {
         <p class="pending-registration__note acva-caption">
           A score marked PENDING CA is for a course you were not registered for. It does not count
@@ -106,20 +145,66 @@
               @for (result of results(); track result) {
                 <tr>
                   <td>{{ result.courseCode }}</td>
-                  <td>{{ result.test }}</td>
-                  <td>{{ result.lab }}</td>
-                  <td>{{ result.exam }}</td>
+                  <td>
+                    @if (partMissing(result, 'TEST')) {
+                      <span class="score-missing" title="Marked missing — counts as 0">
+                        0<small>missing</small>
+                      </span>
+                    } @else {
+                      {{ result.test }}
+                    }
+                  </td>
+                  <td>
+                    @if (partMissing(result, 'LAB')) {
+                      <span class="score-missing" title="Marked missing — counts as 0">
+                        0<small>missing</small>
+                      </span>
+                    } @else {
+                      {{ result.lab }}
+                    }
+                  </td>
+                  <td>
+                    @if (partMissing(result, 'EXAM')) {
+                      <span class="score-missing" title="Marked missing — counts as 0">
+                        0<small>missing</small>
+                      </span>
+                    } @else {
+                      {{ result.exam }}
+                    }
+                  </td>
                   <td>{{ result.total }}</td>
                   <td>{{ result.grade }}</td>
                   <td class="flex flex-wrap justify-center items-center gap-2">
                     <app-status-badge [status]="result.status" />
-                    @if (result.moderated) {
-                      <span
-                        class="moderated-chip"
-                        title="This score was replaced through the moderation workflow"
+                    @if (result.missingMarks?.length) {
+                      <button
+                        type="button"
+                        class="score-tag score-tag--missing"
+                        [title]="missingTitle(result)"
+                        (click)="openNotes(result)"
                       >
-                        MODERATED
-                      </span>
+                        Missing
+                      </button>
+                    }
+                    @if (result.moderated) {
+                      <button
+                        type="button"
+                        class="score-tag"
+                        title="This score was moderated — open for details"
+                        (click)="openNotes(result)"
+                      >
+                        Moderated
+                      </button>
+                    }
+                    @if (result.corrected) {
+                      <button
+                        type="button"
+                        class="score-tag score-tag--corrected"
+                        title="This score was corrected after it was published — open for details"
+                        (click)="openNotes(result)"
+                      >
+                        Corrected
+                      </button>
                     }
                     @if (result.awaitingRegistrationDecision) {
                       <span
@@ -136,6 +221,13 @@
           </table>
         </div>
 
+        @if (hasMissingMarks()) {
+          <p class="missing-marks__note acva-caption mt-4">
+            A score tagged Missing has a part — a lost exam script, test or lab score — counted as 0
+            until it is corrected. A missing exam is graded F. Your Course Advisor has been told.
+            Click the tag for details.
+          </p>
+        }
         @if (hasPendingRegistration()) {
           <p class="pending-registration__note acva-caption mt-4">
             <strong>Pending confirmation from your Course Advisor.</strong>

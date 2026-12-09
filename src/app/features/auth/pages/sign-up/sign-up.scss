@@ -63,6 +63,14 @@
       @include acva-media-query-min(acva-lg) {
         display: none;
       }
+
+      // The form is long, so the content starts at the very top: an
+      // absolutely placed logo sat on the heading. In the flow, it can't.
+      @include acva-media-query-max(acva-lg) {
+        position: static;
+        align-self: flex-start;
+        height: auto;
+      }
     }
   }
 
@@ -70,4 +78,17 @@
     color: #696765;
     margin-bottom: 0.3rem;
   }
+}
+
+// The school's registration-number rule under the box, and — for a number
+// that is not on the roll — why it cannot be one of the school's.
+.regno-hint {
+  display: block;
+  margin-bottom: 0.5rem; // a two-line hint would otherwise touch the next label
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+.regno-hint--bad {
+  color: #b91c1c;
 }

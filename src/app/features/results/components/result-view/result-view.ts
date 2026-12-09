@@ -1,8 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { SemesterEnum } from '../../../../core/models/school.model';
 import { IResult } from '../../../../core/models/student.model';
 import { UppercasePipe } from '../../../../core/pipes/uppercase.pipe';
+import { missingMarksLabel } from '../../../../core/utility/missing-marks';
+import { EntryNotes, IEntryNotesData } from '../../../../shared/entry-notes/entry-notes';
 import { EmptyState } from '../../../../shared/empty-state/empty-state';
 import { Skeleton } from '../../../../shared/skeleton/skeleton';
 import { StatusBadge } from '../../../../shared/status-badge/status-badge';
@@ -36,6 +39,7 @@ function departmentHeading(name: string): string {
 })
 export class ResultView {
   private readonly authService = inject(AuthenticationService);
+  private readonly dialog = inject(MatDialog);
   readonly isMobile = inject(ViewportService).isMobile;
   results = input<IResult[]>([]);
   gpa = input<number>();
@@ -46,6 +50,26 @@ export class ResultView {
   readonly hasPendingRegistration = computed(() =>
     this.results().some((result) => result.awaitingRegistrationDecision)
   );
+
+  /** Any score with a missing part — the note under the table explains the tag. */
+  readonly hasMissingMarks = computed(() =>
+    this.results().some((result) => (result.missingMarks ?? []).length > 0)
+  );
+
+  /** Is this part of the score marked missing (a lost script or score)? */
+  partMissing(result: IResult, part: 'TEST' | 'LAB' | 'EXAM'): boolean {
+    return (result.missingMarks ?? []).includes(part);
+  }
+
+  missingTitle(result: IResult): string {
+    return `${missingMarksLabel(result.missingMarks)} — tap for details`;
+  }
+
+  /** A Missing or Moderated tag: what it means, in full (2026-12-09). */
+  openNotes(result: IResult): void {
+    const data: IEntryNotesData = { entryId: result._id };
+    this.dialog.open(EntryNotes, { width: '36rem', maxWidth: '95vw', data });
+  }
 
   resultData = computed<ResultViewData>(() => {
     this.results();
