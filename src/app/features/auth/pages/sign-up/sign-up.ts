@@ -1,5 +1,6 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatRippleModule } from '@angular/material/core';
 import { MatFormFieldModule, MatPrefix, MatSuffix } from '@angular/material/form-field';
@@ -9,8 +10,12 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { debounceTime, distinctUntilChanged, finalize, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, finalize, Subscription, tap } from 'rxjs';
 import { IDepartment, IFaculty, ISchool, LevelsEnum } from '../../../../core/models/school.model';
+import {
+  describeRegistrationNumberLength,
+  registrationNumberProblem,
+} from '../../../../core/registration-number-format';
 import { AppState } from '../../../../core/store/app.state';
 import {
   loadDepartments,
@@ -122,6 +127,51 @@ export class SignUp implements OnInit, OnDestroy {
     confirm_password: new FormControl(null, Validators.required),
   });
 
+  private readonly schoolId = toSignal(this.form.controls['school'].valueChanges, {
+    initialValue: null,
+  });
+
+  /** The chosen university's registration-number rule, when Acheva has set one. */
+  private readonly regNoRule = computed(() => {
+    const school = this.schoolsOptions().find((s) => s._id === this.schoolId());
+    const format = school?.registrationNumberFormat;
+    return school && format ? { format, label: school.acronym?.trim() || school.name } : null;
+  });
+
+  readonly regNoPlaceholder = computed(() => {
+    const rule = this.regNoRule();
+    return rule ? `e.g. ${rule.format.example}` : 'Enter Reg. Number';
+  });
+
+  /**
+   * Under the box, before anything is wrong — worded like the end of the
+   * error: "FUTO registration numbers are 11 digits, e.g. 20171048835."
+   */
+  readonly regNoHint = computed(() => {
+    const rule = this.regNoRule();
+    if (!rule) return null;
+    const length = describeRegistrationNumberLength(rule.format);
+    return `${rule.label} registration numbers are ${length}, e.g. ${rule.format.example}.`;
+  });
+
+  /**
+   * The last number the roll was asked about, and whether it was there. A
+   * number ON the roll is never questioned, even when it does not fit the
+   * rule — the roll is the authority, and older rolls kept other shapes.
+   */
+  private readonly checkedRegNo = signal<{ value: string; school: string; onRoll: boolean } | null>(
+    null
+  );
+
+  /** Why a number that is not on the roll cannot be one of this school's. */
+  readonly regNoProblem = computed(() => {
+    const rule = this.regNoRule();
+    const checked = this.checkedRegNo();
+    if (!rule || !checked || checked.onRoll || checked.school !== this.schoolId()) return null;
+    if (!checked.value.trim()) return null;
+    return registrationNumberProblem(rule.format, checked.value, rule.label);
+  });
+
   showPassword = signal<boolean>(false);
   showConfirmPassword = signal<boolean>(false);
 
@@ -174,14 +224,21 @@ export class SignUp implements OnInit, OnDestroy {
   }
 
   regNoListener() {
-    this.form.controls['registrationNumber'].valueChanges
-      .pipe(distinctUntilChanged(), debounceTime(800))
-      .subscribe({
-        next: (regNo) => {
-          const school = this.form.controls['school'].value;
-          this.getStudentInfoByRegNo(regNo, school);
-        },
-      });
+    this.sub.add(
+      this.form.controls['registrationNumber'].valueChanges
+        .pipe(
+          // What was said about the last number no longer applies.
+          tap(() => this.checkedRegNo.set(null)),
+          distinctUntilChanged(),
+          debounceTime(800)
+        )
+        .subscribe({
+          next: (regNo) => {
+            const school = this.form.controls['school'].value;
+            this.getStudentInfoByRegNo(regNo, school);
+          },
+        })
+    );
   }
 
   getStudentInfoByRegNo(regNo: string, school: string) {
@@ -192,6 +249,7 @@ export class SignUp implements OnInit, OnDestroy {
       .subscribe({
         next: (resp) => {
           const studentInfo = resp.data;
+          this.checkedRegNo.set({ value: String(regNo ?? ''), school, onRoll: !!studentInfo });
           if (studentInfo) {
             const { fullName, admissionYear, level, faculty, department } = studentInfo;
 

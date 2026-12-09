@@ -9,7 +9,7 @@
   <form [formGroup]="form" class="login-wrapper md:w-full overflow-auto">
     <!-- md-screen -->
     <div class="acheva-logo-container logo-md">
-      <app-svg src="icons/logos/acheva-letter.svg"></app-svg>
+      <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'3rem'"></app-svg>
 
       <app-svg class="company-logo-name" src="icons/logos/company-name-logo.svg"></app-svg>
     </div>
@@ -54,13 +54,30 @@
             }
           </p>
 
-          <mat-form-field [style.width.%]="100" appearance="outline">
+          <mat-form-field
+            [style.width.%]="100"
+            appearance="outline"
+            [subscriptSizing]="regNoHint() || regNoProblem() ? 'dynamic' : 'fixed'"
+          >
             <input
               matInput
               type="text"
-              placeholder="Enter Reg. Number"
+              [placeholder]="regNoPlaceholder()"
               formControlName="registrationNumber"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              aria-describedby="regno-hint"
             />
+            @if (regNoProblem(); as problem) {
+              <!-- No whitespace inside: Material's hint starts with an inline
+                   spacer, so a line break here shows as an indent. -->
+              <mat-hint id="regno-hint" class="regno-hint regno-hint--bad" role="alert">{{
+                problem
+              }}</mat-hint>
+            } @else if (regNoHint(); as hint) {
+              <mat-hint id="regno-hint" class="regno-hint">{{ hint }}</mat-hint>
+            }
           </mat-form-field>
         </div>
 
@@ -231,7 +248,7 @@
       <app-button
         class="w-full max-w-96"
         label="Create Account"
-        [disabled]="form.invalid"
+        [disabled]="form.invalid || !!regNoProblem()"
         [loading]="isLoading()"
         (clickEvent)="submitForm()"
       />

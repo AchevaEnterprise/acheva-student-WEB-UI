@@ -69,6 +69,13 @@ export interface IResult {
   awaitingRegistrationDecision?: boolean;
   /** The score was replaced through the moderation workflow (always a pass at E). */
   moderated?: boolean;
+  /** Corrected after it was published, through Result Correction (2026-12-09). */
+  corrected?: boolean;
+  /**
+   * Parts recorded as missing — a lost exam script, test or lab score,
+   * counted as 0 (2026-12-09). A missing exam is graded F.
+   */
+  missingMarks?: string[];
 }
 
 export interface IResultEntry {
