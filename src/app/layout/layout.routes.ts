@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { Layout } from './layout';
 import { paymentHoldGuard } from '../core/guards/payment-hold.guard';
+import { resultsAccessGuard } from '../core/guards/results-access.guard';
 
 export const routes: Routes = [
   {
@@ -23,10 +24,20 @@ export const routes: Routes = [
       },
       {
         path: 'results',
+        // Results wait on school fees the way registration does (2026-12-10).
+        canActivate: [resultsAccessGuard],
         data: {
           title: 'My Result',
         },
         loadComponent: () => import('../features/results/results').then((m) => m.Results),
+      },
+      {
+        path: 'results-held',
+        data: {
+          title: 'My Result',
+        },
+        loadComponent: () =>
+          import('../features/results-held/results-held').then((m) => m.ResultsHeld),
       },
       {
         path: 'registration',

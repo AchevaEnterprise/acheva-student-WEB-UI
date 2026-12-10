@@ -1,0 +1,101 @@
+/* Results held by school fees. Brand blue on its #77BBFF tint; nothing
+   heavier than 500. */
+
+$brand: #2793ff;
+
+:host {
+  display: block;
+  padding: 24px 0;
+}
+
+.held {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(36rem, 100%);
+  margin: 0 auto;
+  padding: 32px 24px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  color: #10243a;
+  text-align: center;
+}
+
+.held__badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgb(119 187 255 / 18%);
+
+  svg {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: $brand;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.held__lead {
+  max-width: 28rem;
+}
+
+.held__note,
+.held__still {
+  color: #6b7280;
+}
+
+.held__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid $brand;
+  border-radius: 999px;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.btn--primary {
+  background: $brand;
+  color: #fff;
+}
+
+.btn--ghost {
+  border-color: #c7dcf5;
+  background: #fff;
+  color: #12508f;
+}
+
+.link {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid $brand;
+  border-radius: 8px;
+  background: #fff;
+  color: $brand;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+@media (width <= 480px) {
+  .btn {
+    width: 100%;
+  }
+}

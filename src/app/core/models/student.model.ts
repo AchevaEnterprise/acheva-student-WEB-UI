@@ -39,7 +39,11 @@ export interface IStudent {
 export interface IStudentProfile {
   courseAdviserName: string;
   departmentalDues: number;
-  cgpa: number;
+  /** Null while results are held by school fees. */
+  cgpa: number | null;
+  /** Results held until school fees allow them (2026-12-10). */
+  resultsHeld?: boolean;
+  resultsHeldReason?: string | null;
   coursesEnrolled: number;
   student: IStudent;
 }
