@@ -1,0 +1,33 @@
+<section class="held" aria-labelledby="held-title">
+  <span class="held__badge" aria-hidden="true">
+    <svg viewBox="0 0 24 24">
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  </span>
+  <h1 id="held-title" class="acva-heading-6 fw-500 m-0">Your results are held</h1>
+  <p class="held__lead acva-para-1 m-0">
+    {{
+      access()?.reason ??
+        'Your results open once your school fees for this session are paid.'
+    }}
+  </p>
+  <p class="held__note acva-caption m-0">
+    Your results, your GPA and your academic record come back as soon as the payment is
+    confirmed.
+  </p>
+  <div class="held__actions">
+    <a class="btn btn--primary acva-para-1" routerLink="/school-fees">Pay school fees</a>
+    <a class="btn btn--ghost acva-para-1" routerLink="/school-fees/receipt">
+      Paid at the bank? Upload your receipt
+    </a>
+  </div>
+  <button type="button" class="link" [disabled]="checking()" (click)="check()">
+    {{ checking() ? 'Checking…' : 'I have paid — check again' }}
+  </button>
+  @if (stillHeld() && !checking()) {
+    <p class="acva-caption held__still m-0" role="status">
+      Not yet — your payment has not been confirmed.
+    </p>
+  }
+</section>

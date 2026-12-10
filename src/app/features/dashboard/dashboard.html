@@ -7,11 +7,25 @@
         {{ '' | greeting }}, {{ activeAccount()?.fullName | titlecase }} 👋
       </h1>
       <p class="acva-para-1 text-neutral-500 m-0 mt-1">
-        {{ activeAccount()?.department?.name }} · {{ standing() }} · CGPA {{ cgpa() }}
+        {{ activeAccount()?.department?.name }} · {{ standing() }}
+        @if (!resultsHeld()) {
+          · CGPA {{ cgpa() }}
+        }
       </p>
     </div>
     <app-academic-term />
   </div>
+
+  @if (resultsHeld(); as reason) {
+    <!-- Results wait on school fees, as registration does (2026-12-10). -->
+    <section class="dash__owed" role="status">
+      <div class="min-w-0">
+        <p class="acva-para-1 fw-500 m-0">Your results are held</p>
+        <p class="acva-caption text-neutral-600 m-0">{{ reason }}</p>
+      </div>
+      <app-button label="Pay school fees" class="btn-sm" (clickEvent)="paySchoolFees()" />
+    </section>
+  }
 
   @if (duesOutstanding()) {
     <!-- Owed, not wrong: a brand-tinted card rather than red text. -->

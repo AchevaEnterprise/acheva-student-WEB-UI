@@ -4,6 +4,7 @@ import { catchError, Subject, switchMap, take, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { AuthenticationService } from '../../features/auth/services/auth.service';
 import { PaymentHoldsService } from '../services/payment-holds';
+import { ResultsAccessService } from '../services/results-access';
 import { ToastService } from '../utility/toast.service';
 
 let refreshInProgress = false;
@@ -18,6 +19,7 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const toast = inject(ToastService);
   const router = inject(Router);
   const holds = inject(PaymentHoldsService);
+  const resultsAccess = inject(ResultsAccessService);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -100,6 +102,17 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       if (error.status === HttpStatusCode.Forbidden && error.error?.code === 'PAYMENT_HOLD') {
         holds.refresh().subscribe({ error: () => undefined });
         void router.navigateByUrl('/payment-required');
+        return throwError(() => error);
+      }
+
+      // Results held by school fees (2026-12-10): not an error to toast.
+      // The Results page shows why and how to pay; the dashboard says so.
+      if (
+        error.status === HttpStatusCode.Forbidden &&
+        error.error?.code === 'SCHOOL_FEES_REQUIRED'
+      ) {
+        resultsAccess.held(error.error?.message ?? null);
+        if (/^\/results(\/|\?|$)/.test(router.url)) void router.navigateByUrl('/results-held');
         return throwError(() => error);
       }
 

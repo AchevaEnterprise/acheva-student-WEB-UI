@@ -109,6 +109,8 @@ export class Dashboard implements OnInit {
   session = signal<string>('');
   duesSession = signal<string>('');
   cgpa = signal<number>(0);
+  /** Why results are held by school fees (2026-12-10); null when they are open. */
+  resultsHeld = signal<string | null>(null);
 
   semesterOptions = signal<{ label: string; value: string }[]>([
     { label: '1st Semester', value: SemesterEnum.FIRST },
@@ -231,6 +233,12 @@ export class Dashboard implements OnInit {
       .subscribe({
         next: (result) => {
           this.cgpa.set(result?.profile?.cgpa ?? 0);
+          this.resultsHeld.set(
+            result?.profile?.resultsHeld
+              ? (result.profile.resultsHeldReason ??
+                  'Your results are held until you pay your school fees.')
+              : null
+          );
         },
       });
 
@@ -313,6 +321,10 @@ export class Dashboard implements OnInit {
 
   payResultFee() {
     this.router.navigate(['/dues']);
+  }
+
+  paySchoolFees() {
+    this.router.navigate(['/school-fees']);
   }
 
   getActivities() {
