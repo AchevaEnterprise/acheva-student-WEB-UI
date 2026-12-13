@@ -10,13 +10,7 @@
 export type PaymentPurpose = 'DUES' | 'SCHOOL_FEES' | 'TRANSCRIPT' | 'PAYMENT';
 
 export type PaymentStatus =
-  | 'PENDING'
-  | 'COMPLETED'
-  | 'FAILED'
-  | 'REJECTED'
-  | 'REVERSED'
-  | 'REFUNDED'
-  | 'CANCELLED';
+  'PENDING' | 'COMPLETED' | 'FAILED' | 'REJECTED' | 'REVERSED' | 'REFUNDED' | 'CANCELLED';
 
 /** What a payment was against — a dues plan, or a one-off fee. */
 export interface IPaymentItem {

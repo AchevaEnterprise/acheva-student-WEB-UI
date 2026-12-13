@@ -209,8 +209,8 @@ export class Dashboard implements OnInit {
   }
 
   switchSegment(switchValue: ISegmentSwitcher['value']) {
-    this.activeSegment.update(
-      () => this.segments().find((segment: ISegmentSwitcher) => segment.value === switchValue)!
+    this.activeSegment.update(() =>
+      this.segments().find((segment: ISegmentSwitcher) => segment.value === switchValue)!
     );
 
     this.getStudentResult(switchValue);
