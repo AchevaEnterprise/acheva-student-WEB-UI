@@ -7,9 +7,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 
 import { formatNaira, toKobo } from '../../core/naira';
 import { MoneyInputDirective } from '../../core/directives/money-input.directive';
@@ -20,6 +21,7 @@ import { ISchoolFeeReceipt, ISchoolFeesPage, PaymentChoice } from './models/scho
 import { grossUpForPaystack } from './paystack-charge';
 import { SchoolFeesService } from './services/school-fees.service';
 import { deadlinePassed } from '../../core/utility/deadline';
+import { ResultsAccessService } from '../../core/services/results-access';
 
 /** The least share of the fee one payment may be — the server's rule too. */
 const MIN_PAYMENT_PERCENT = 30;
@@ -53,8 +55,24 @@ export class SchoolFees implements OnInit {
   private readonly api = inject(SchoolFeesService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly resultsAccess = inject(ResultsAccessService);
 
   readonly loading = signal(true);
+
+  /**
+   * Sent here from Results because school fees hold them (the user,
+   * 2026-12-12): the page says so at the top, in the server's words — what
+   * to pay to see them. Shown only while they are still held.
+   */
+  private readonly fromResults = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('held') === 'results')),
+    { initialValue: false }
+  );
+  readonly resultsHeldLine = computed(() => {
+    const access = this.resultsAccess.access();
+    if (!this.fromResults() || !access || access.open) return null;
+    return access.reason ?? 'Your results open once you make a school fees payment.';
+  });
   readonly starting = signal<PaymentChoice | null>(null);
   readonly page = signal<ISchoolFeesPage | null>(null);
 
@@ -207,6 +225,13 @@ export class SchoolFees implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    // Opened from a link or a reload: ask, so the line is never stale.
+    if (this.fromResults() && !this.resultsAccess.access()) {
+      this.resultsAccess
+        .check()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ error: () => undefined });
+    }
   }
 
   private load(): void {

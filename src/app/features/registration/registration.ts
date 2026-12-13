@@ -16,7 +16,7 @@ import { finalize } from 'rxjs';
 import {
   IMyRegistration,
   IRegistrationEntry,
-  ISelfRegistrationOptions,
+  RANDOM_PICK_PREFIX,
   RegistrationService,
 } from './registration.service';
 
@@ -33,8 +33,11 @@ interface IElectiveGroupView {
 }
 
 /**
- * Course Registration (student view): what the university registered for
- * you, with elective self-service inside the grace window. Swaps are one
+ * Course Registration (student view). Registration is compulsory (the user,
+ * 2026-12-12): once the student's school fees clear the semester, Acheva
+ * registers their courses — compulsory ones, their option's, electives at
+ * random, carry-overs. This page shows what was registered and, while the
+ * registration window is open, lets them change the electives. Swaps are one
  * request (drop + add) so group minimums always hold.
  */
 @Component({
@@ -61,10 +64,30 @@ export class Registration implements OnInit {
    * their CGPA, but they are still owed — shown plainly so the obligation is
    * never a surprise at graduation.
    */
-  readonly excusedCourses = computed(() => this.data()?.excusedCourses ?? []);
-
   readonly activeEntries = computed(() =>
     (this.registration()?.entries ?? []).filter((entry) => entry.status === 'REGISTERED')
+  );
+
+  /**
+   * Courses this semester had no room for: failed courses come first and
+   * the load stops at 24 units (2026-12-13). They are registered for the
+   * student in the next session.
+   */
+  readonly pushedEntries = computed(() =>
+    (this.registration()?.entries ?? []).filter(
+      (entry) => entry.status === 'DROPPED' && entry.deferred === true
+    )
+  );
+
+  /** Owed from earlier semesters — not the ones pushed from this one. */
+  readonly excusedCourses = computed(() => {
+    const pushedHere = new Set(this.pushedEntries().map((entry) => String(entry.course)));
+    return (this.data()?.excusedCourses ?? []).filter((row) => !pushedHere.has(row.courseId));
+  });
+
+  /** Where the pushed courses go, e.g. "2026/2027". */
+  readonly pushedTo = computed(
+    () => this.pushedEntries().find((entry) => entry.deferredToSession)?.deferredToSession ?? null
   );
 
   readonly siwesUnits = computed(() => {
@@ -119,114 +142,35 @@ export class Registration implements OnInit {
       }));
   });
 
-  // ── Self-registration ────────────────────────────────────────────────────
+  // ── Not registered yet ───────────────────────────────────────────────
 
-  options = signal<ISelfRegistrationOptions | null>(null);
-  registering = signal(false);
-  /** courseId → chosen, for the elective pickers. */
-  picks = signal<Record<string, boolean>>({});
+  /**
+   * Why there is no registration. Registration is compulsory and done FOR
+   * the student once their school fees clear the semester (2026-12-12), so
+   * there is no form to fill — only the reason, and the way to pay.
+   */
+  readonly notRegistered = computed(() => this.data()?.notRegistered ?? null);
+  readonly blockedByFees = computed(() => this.notRegistered()?.blockedBy === 'SCHOOL_FEES');
 
-  /** Only offer the register flow when they have no registration yet. */
-  readonly canSelfRegister = computed(
-    () => !this.registration() && !!this.options() && !this.options()!.blocked
+  /** Electives Acheva chose at random — worth a line saying they can change. */
+  readonly randomPicks = computed(() =>
+    this.activeEntries().filter((entry) => (entry.note ?? '').startsWith(RANDOM_PICK_PREFIX))
   );
 
-  readonly blockedByFees = computed(() => this.options()?.blockedBy === 'SCHOOL_FEES');
-  readonly blockedReason = computed(() =>
-    this.options()?.blocked ? (this.options()!.reason ?? null) : null
-  );
-
-  /** Units the student is committing to, so the total is never a surprise. */
-  readonly selectedUnits = computed(() => {
-    const opts = this.options();
-    if (!opts || opts.blocked) return 0;
-    const chosen = this.picks();
-    const fixed = (opts.fixed ?? []).reduce((sum, c) => sum + c.units, 0);
-    const owed = [...(opts.carryOvers ?? []), ...(opts.excused ?? [])].reduce(
-      (sum, c) => sum + c.units,
-      0
-    );
-    const electives = [
-      ...(opts.electiveGroups ?? []).flatMap((g) => g.options),
-      ...(opts.optionalElectives ?? []),
-    ].reduce((sum, c) => sum + (chosen[c.courseId] ? c.units : 0), 0);
-    return fixed + owed + electives;
-  });
+  readonly registeredByAcheva = computed(() => this.registration()?.source === 'AUTO');
 
   ngOnInit(): void {
     this.load();
-    this.loadOptions();
-  }
-
-  private loadOptions(): void {
-    this.registrationService
-      .options()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (resp) => this.options.set(resp.data),
-        error: () => {
-          /* registration simply unavailable — the page still shows results */
-        },
-      });
-  }
-
-  togglePick(courseId: string): void {
-    this.picks.update((current) => ({
-      ...current,
-      [courseId]: !current[courseId],
-    }));
-  }
-
-  /** Radio behaviour: one pick per required elective group. */
-  chooseInGroup(group: string, courseId: string): void {
-    const opts = this.options();
-    const groupOptions = opts?.electiveGroups?.find((g) => g.group === group)?.options ?? [];
-    this.picks.update((current) => {
-      const next = { ...current };
-      for (const option of groupOptions) next[option.courseId] = false;
-      next[courseId] = true;
-      return next;
-    });
-  }
-
-  isPicked(courseId: string): boolean {
-    return !!this.picks()[courseId];
-  }
-
-  submitRegistration(): void {
-    const chosen = Object.entries(this.picks())
-      .filter(([, picked]) => picked)
-      .map(([courseId]) => courseId);
-
-    this.registering.set(true);
-    this.message.set(null);
-    this.registrationService
-      .selfRegister(chosen)
-      .pipe(
-        finalize(() => this.registering.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: () => {
-          this.message.set({
-            kind: 'ok',
-            text: 'You are registered for this semester.',
-          });
-          this.load();
-        },
-        error: (err: { error?: { message?: string } }) =>
-          this.message.set({
-            kind: 'error',
-            text: err?.error?.message ?? 'Could not register your courses.',
-          }),
-      });
   }
 
   private load(): void {
     this.loading.set(true);
     this.registrationService
       .me()
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (resp) => this.data.set(resp.data),
         error: () =>
@@ -277,7 +221,10 @@ export class Registration implements OnInit {
     this.message.set(null);
     this.registrationService
       .editElectives(body)
-      .pipe(finalize(() => this.acting.set(false)))
+      .pipe(
+        finalize(() => this.acting.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (resp) => {
           this.data.set(resp.data);

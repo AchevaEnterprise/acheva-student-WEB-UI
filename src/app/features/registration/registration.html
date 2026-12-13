@@ -2,7 +2,8 @@
   <header class="sreg-header">
     <h2 class="page-title acva-heading-5 fw-500 m-0">Course Registration</h2>
     <p class="acva-para-1 text-neutral-500 m-0">
-      What the university has registered for you this semester.
+      Your courses are registered for you as soon as your school fees are paid. While the
+      registration window is open, you can change the electives picked for you.
     </p>
   </header>
 
@@ -13,147 +14,29 @@
       No active academic session has been configured yet — check back soon.
     </div>
   } @else if (!registration()) {
-    <!-- Registration is the student's own act. -->
-    @if (blockedReason(); as reason) {
-      <div class="sreg-card sreg-empty">
-        {{ reason }}
-        @if (blockedByFees()) {
-          <a class="sreg-fees-link" routerLink="/school-fees">Pay your school fees</a>
-        }
-      </div>
-    } @else if (canSelfRegister(); as ready) {
-      @if (options(); as opts) {
-        <section class="sreg-card sreg-register">
-          <h3 class="acva-para-2 fw-600 m-0 mb-1">
-            Register your courses — {{ opts.session }} ·
-            {{ opts.semester | titlecase }}
-          </h3>
-          <p class="acva-caption text-neutral-500 mb-3">
-            @if (opts.deadline) {
-              Register before
-              <strong>{{ opts.deadline | date: 'MMM d, y' }}</strong
-              >. If you have not registered by then, the school will register
-              you automatically.
-            } @else {
-              Choose your electives below and submit.
-            }
-          </p>
-
-          @if (message(); as note) {
-            <div
-              class="sreg-banner"
-              [class.sreg-banner--open]="note.kind === 'ok'"
-              [class.sreg-banner--error]="note.kind === 'error'"
-            >
-              {{ note.text }}
-            </div>
-          }
-
-          <!-- Fixed: not the student's choice -->
-          @if (opts.fixed?.length) {
-            <h4 class="acva-caption fw-600 mt-3 mb-1">
-              Required courses (added for you)
-            </h4>
-            <ul class="sreg-fixed">
-              @for (course of opts.fixed; track course.courseId) {
-                <li>
-                  <span class="fw-600">{{ course.courseCode }}</span>
-                  · {{ course.courseTitle }} ({{ course.units }}u)
-                </li>
-              }
-            </ul>
-          }
-
-          @if (opts.carryOvers?.length || opts.excused?.length) {
-            <h4 class="acva-caption fw-600 mt-3 mb-1">
-              Courses you already owe (added for you)
-            </h4>
-            <ul class="sreg-fixed">
-              @for (course of opts.carryOvers; track course.courseId) {
-                <li>
-                  <span class="fw-600">{{ course.courseCode }}</span>
-                  · {{ course.courseTitle }} ({{ course.units }}u) ·
-                  <span class="sreg-tag">carry-over</span>
-                </li>
-              }
-              @for (course of opts.excused; track course.courseId) {
-                <li>
-                  <span class="fw-600">{{ course.courseCode }}</span>
-                  · {{ course.courseTitle }} ({{ course.units }}u) ·
-                  <span class="sreg-tag">excused earlier</span>
-                </li>
-              }
-            </ul>
-          }
-
-          <!-- The student's actual decisions -->
-          @for (group of opts.electiveGroups; track group.group) {
-            <h4 class="acva-caption fw-600 mt-3 mb-1">
-              Group {{ group.group }} — choose {{ group.minRequired }}
-            </h4>
-            @for (option of group.options; track option.courseId) {
-              <label class="sreg-choice">
-                <input
-                  type="radio"
-                  [name]="'group-' + group.group"
-                  [checked]="isPicked(option.courseId)"
-                  (change)="chooseInGroup(group.group, option.courseId)"
-                />
-                <span>
-                  <span class="fw-600">{{ option.courseCode }}</span>
-                  · {{ option.courseTitle }} ({{ option.units }}u)
-                </span>
-              </label>
-            }
-          }
-
-          @if (opts.optionalElectives?.length) {
-            <h4 class="acva-caption fw-600 mt-3 mb-1">Optional electives</h4>
-            @for (option of opts.optionalElectives; track option.courseId) {
-              <label class="sreg-choice">
-                <input
-                  type="checkbox"
-                  [checked]="isPicked(option.courseId)"
-                  (change)="togglePick(option.courseId)"
-                />
-                <span>
-                  <span class="fw-600">{{ option.courseCode }}</span>
-                  · {{ option.courseTitle }} ({{ option.units }}u)
-                </span>
-              </label>
-            }
-          }
-
-          <div class="sreg-register__footer">
-            <span class="acva-caption text-neutral-500">
-              {{ selectedUnits() }} units selected
-              @if (opts.minUnits && opts.maxUnits) {
-                · {{ opts.minUnits }} minimum · {{ opts.maxUnits }} maximum
-              }
-            </span>
-            <button
-              type="button"
-              class="sreg-btn"
-              [disabled]="registering()"
-              (click)="submitRegistration()"
-            >
-              {{ registering() ? 'Registering…' : 'Register my courses' }}
-            </button>
-          </div>
-        </section>
+    <!-- Registration is done for the student once their fees clear (2026-12-12). -->
+    <section class="sreg-card sreg-pending" data-testid="not-registered">
+      <h3 class="acva-para-2 fw-500 m-0">
+        Not registered yet · {{ data()?.settings?.activeSession }} ·
+        {{ data()?.settings?.activeSemester | titlecase }}
+      </h3>
+      <p class="acva-para-1 m-0">
+        {{ notRegistered()?.reason ?? 'Your courses have not been registered yet.' }}
+      </p>
+      @if (blockedByFees()) {
+        <div class="sreg-actions">
+          <a class="sreg-btn" routerLink="/school-fees">Pay school fees</a>
+          <a class="sreg-btn sreg-btn--ghost" routerLink="/school-fees/receipt">
+            Upload your receipt
+          </a>
+        </div>
       }
-    } @else {
-      <div class="sreg-card sreg-empty">
-        You have not been registered for
-        {{ data()?.settings?.activeSession }} ·
-        {{ data()?.settings?.activeSemester | titlecase }} yet.
-      </div>
-    }
+    </section>
   } @else {
     <!-- Session / status summary -->
     <section class="sreg-card sreg-summary">
       <div>
-        <p class="acva-para-2 fw-600 m-0">
+        <p class="acva-para-2 fw-500 m-0">
           {{ registration()!.session }} ·
           {{ registration()!.semester | titlecase }} ·
           {{ registration()!.level }} Level
@@ -169,21 +52,42 @@
       <span class="sreg-status" [attr.data-status]="registration()!.status">
         {{ statusLabel() }}
       </span>
+      @if (registeredByAcheva() && registration()!.createdAt) {
+        <p class="sreg-summary__note acva-caption m-0">
+          Registered for you on {{ registration()!.createdAt | date: 'd MMM y' }}, after your
+          school fees were paid.
+        </p>
+      }
     </section>
 
-    <!-- Grace banner -->
+    <!-- Started by the Course Advisor approving a result; Acheva adds the
+         rest once the fees clear the semester (2026-12-12). -->
+    @if (notRegistered(); as pending) {
+      <div class="sreg-banner sreg-banner--open" data-testid="partly-registered">
+        Only what your Course Advisor approved is registered so far. {{ pending.reason }}
+        @if (blockedByFees()) {
+          <a class="sreg-inline-link" routerLink="/school-fees">Pay school fees</a>
+        }
+      </div>
+    }
+
+    <!-- The registration window: only for changing electives (2026-12-12) -->
     @if (grace(); as graceInfo) {
       @if (graceInfo.canEdit) {
         <div class="sreg-banner sreg-banner--open">
-          You can change your electives for
-          <strong>{{ graceInfo.daysLeft }} more day(s)</strong>
-          (until {{ graceInfo.editableUntil | date: 'MMM d, y' }}). After
-          that, only your Course Advisor can make changes.
+          The registration window is open until
+          {{ graceInfo.editableUntil | date: 'd MMM y' }} ({{ graceInfo.daysLeft }} more
+          day{{ graceInfo.daysLeft === 1 ? '' : 's' }}).
+          @if (randomPicks().length > 0) {
+            {{ randomPicks().length }} elective{{ randomPicks().length === 1 ? ' was' : 's were' }}
+            picked for you at random — change any that do not suit you below.
+          } @else {
+            You can change your electives below.
+          }
         </div>
       } @else {
         <div class="sreg-banner sreg-banner--closed">
-          The self-edit window has closed — contact your Course Advisor for
-          any change.
+          The registration window is closed. Your Course Advisor can still make changes.
         </div>
       }
     }
@@ -200,7 +104,7 @@
 
     <!-- Registered courses -->
     <section class="sreg-card">
-      <h3 class="acva-para-2 fw-600 m-0 mb-3">
+      <h3 class="acva-para-2 fw-500 m-0 mb-3">
         Registered courses ({{ activeEntries().length }})
       </h3>
       <div class="sreg-table-wrap">
@@ -216,7 +120,7 @@
           <tbody>
             @for (entry of activeEntries(); track entry._id) {
               <tr>
-                <td class="fw-600">{{ entry.courseCode }}</td>
+                <td class="fw-500">{{ entry.courseCode }}</td>
                 <td>
                   {{ entry.courseTitle }}
                   @if (entry.note) {
@@ -236,16 +140,16 @@
       </div>
     </section>
 
-    <!-- Outstanding — excused, still owed -->
-    @if (excusedCourses().length > 0) {
-      <section class="sreg-card sreg-outstanding">
-        <h3 class="acva-para-2 fw-600 m-0 mb-1">
-          Courses you still have to take ({{ excusedCourses().length }})
+    <!-- No room this semester: pushed to the next session (2026-12-13) -->
+    @if (pushedEntries().length > 0) {
+      <section class="sreg-card sreg-outstanding" data-testid="pushed-courses">
+        <h3 class="acva-para-2 fw-500 m-0 mb-1">
+          Pushed to {{ pushedTo() ?? 'the next session' }} ({{ pushedEntries().length }})
         </h3>
         <p class="acva-caption text-neutral-500 mb-3">
-          You were excused from sitting these, so they did not affect your CGPA
-          and they are <strong>not carry-overs</strong>. You must still take
-          them — each one will be registered for you again in a later session.
+          Your failed courses were registered first, and a semester's load stops at 24
+          units, so there was no room for these. You still have to take them: each one
+          will be registered for you in {{ pushedTo() ?? 'the next session' }}.
         </p>
         <div class="sreg-table-wrap">
           <table class="sreg-table">
@@ -254,16 +158,57 @@
                 <th>Course</th>
                 <th>Title</th>
                 <th>Units</th>
-                <th>Excused in</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of pushedEntries(); track entry._id) {
+                <tr>
+                  <td class="fw-500">{{ entry.courseCode }}</td>
+                  <td>{{ entry.courseTitle }}</td>
+                  <td>{{ entry.units }}</td>
+                  <td>
+                    <span [class]="entryTypeClass(entry)">{{ entry.type }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- Outstanding — owed from earlier semesters -->
+    @if (excusedCourses().length > 0) {
+      <section class="sreg-card sreg-outstanding">
+        <h3 class="acva-para-2 fw-500 m-0 mb-1">
+          Courses you still have to take ({{ excusedCourses().length }})
+        </h3>
+        <p class="acva-caption text-neutral-500 mb-3">
+          You were excused from sitting these, or an earlier semester had no room for
+          them. They did not affect your CGPA and they are not carry-overs. You must
+          still take them: each one will be registered for you again in a later session.
+        </p>
+        <div class="sreg-table-wrap">
+          <table class="sreg-table">
+            <thead>
+              <tr>
+                <th>Course</th>
+                <th>Title</th>
+                <th>Units</th>
+                <th>Why</th>
               </tr>
             </thead>
             <tbody>
               @for (row of excusedCourses(); track row.courseId) {
                 <tr>
-                  <td class="fw-600">{{ row.courseCode }}</td>
+                  <td class="fw-500">{{ row.courseCode }}</td>
                   <td>{{ row.courseTitle }}</td>
                   <td>{{ row.units }}</td>
-                  <td>{{ row.excusedInSession }} · {{ row.excusedInLevel }}L</td>
+                  <td>
+                    {{ row.owedBecause === 'DEFERRED' ? 'No room in' : 'Excused in' }}
+                    {{ row.excusedInSession }} · {{ row.excusedInLevel }}L
+                  </td>
                 </tr>
               }
             </tbody>
@@ -275,10 +220,9 @@
     <!-- Elective choices -->
     @if (grace()?.canEdit && electiveGroups().length > 0) {
       <section class="sreg-card">
-        <h3 class="acva-para-2 fw-600 m-0 mb-1">Your elective choices</h3>
+        <h3 class="acva-para-2 fw-500 m-0 mb-1">Your elective choices</h3>
         <p class="acva-caption text-neutral-500 mb-3">
-          You must keep one course from each group — picking a different one
-          swaps it instantly.
+          Keep one course from each group. Picking a different one swaps it at once.
         </p>
         @for (group of electiveGroups(); track group.group) {
           <div class="sreg-group">
@@ -306,14 +250,14 @@
 
     @if (grace()?.canEdit && optionalElectives().length > 0) {
       <section class="sreg-card">
-        <h3 class="acva-para-2 fw-600 m-0 mb-1">Optional electives</h3>
+        <h3 class="acva-para-2 fw-500 m-0 mb-1">Optional electives</h3>
         <p class="acva-caption text-neutral-500 mb-3">
           Extra courses you may add if your load allows it.
         </p>
         @for (option of optionalElectives(); track option.courseId) {
           <div class="sreg-group">
             <span>
-              <span class="fw-600">{{ option.code }}</span>
+              <span class="fw-500">{{ option.code }}</span>
               · {{ option.title }} ({{ option.units }}u)
             </span>
             @if (option.registered) {

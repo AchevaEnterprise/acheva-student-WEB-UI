@@ -20,6 +20,12 @@ export interface IRegistrationEntry {
   readonly source: 'AUTO' | 'CA' | 'STUDENT' | 'RECONCILIATION';
   readonly electiveGroup: string | null;
   readonly note: string | null;
+  /**
+   * No room this semester: failed courses are registered first and the load
+   * stops at 24 units (2026-12-13). Registered for them in `deferredToSession`.
+   */
+  readonly deferred?: boolean;
+  readonly deferredToSession?: string | null;
 }
 
 export interface IMyRegistration {
@@ -32,6 +38,9 @@ export interface IMyRegistration {
     readonly totalUnits: number;
     readonly nonSiwesUnits: number;
     readonly entries: IRegistrationEntry[];
+    /** How it was made: AUTO = by Acheva once fees were paid (2026-12-12). */
+    readonly source?: 'AUTO' | 'CA' | 'STUDENT' | 'RECONCILIATION';
+    readonly createdAt?: string;
   } | null;
   readonly settings: {
     readonly activeSession: string;
@@ -50,7 +59,19 @@ export interface IMyRegistration {
   }[];
   /** Courses excused in an earlier semester that must still be taken. */
   readonly excusedCourses: readonly IOutstandingExcusedCourse[];
+  /**
+   * Why there is no registration yet, when there is none. Registration is
+   * done FOR the student once their school fees clear the semester
+   * (2026-12-12), so this is usually the fees.
+   */
+  readonly notRegistered?: {
+    readonly reason: string;
+    readonly blockedBy: 'SCHOOL_FEES' | 'CURRICULUM' | 'STANDING' | null;
+  } | null;
 }
+
+/** The note the engine leaves on an elective it chose at random. */
+export const RANDOM_PICK_PREFIX = 'Picked for you at random';
 
 /**
  * A course the student was excused from sitting. It did NOT affect their
@@ -64,55 +85,11 @@ export interface IOutstandingExcusedCourse {
   readonly units: number;
   readonly courseSemester: string;
   readonly originalType: 'COMPULSORY' | 'ELECTIVE' | 'SIWES' | 'CARRYOVER';
+  /** Excused from the exam, or pushed to a later session for lack of room. */
+  readonly owedBecause?: 'EXCUSED' | 'DEFERRED';
   readonly excusedInSession: string;
   readonly excusedInLevel: string;
   readonly excusedAt: string | null;
-}
-
-export interface ISelfRegistrationCourse {
-  readonly courseId: string;
-  readonly courseCode: string;
-  readonly courseTitle: string;
-  readonly units: number;
-  readonly type: string;
-}
-
-/**
- * What the student is presented with when registering. Compulsory courses,
- * carry-overs and excused re-registrations are FIXED — only the elective
- * choices are theirs to make.
- */
-export interface ISelfRegistrationOptions {
-  readonly blocked: boolean;
-  /** Present only when `blocked` — why they cannot register right now. */
-  readonly reason?: string;
-  /** `SCHOOL_FEES` when it is the fees holding them back (2026-11-09). */
-  readonly blockedBy?: 'SCHOOL_FEES';
-  readonly session?: string;
-  readonly semester?: string;
-  readonly level?: string;
-  readonly deadline?: string | null;
-  readonly minUnits?: number;
-  readonly maxUnits?: number;
-  readonly fixed?: readonly ISelfRegistrationCourse[];
-  readonly carryOvers?: readonly {
-    readonly courseId: string;
-    readonly courseCode: string;
-    readonly courseTitle: string;
-    readonly units: number;
-  }[];
-  readonly excused?: readonly {
-    readonly courseId: string;
-    readonly courseCode: string;
-    readonly courseTitle: string;
-    readonly units: number;
-  }[];
-  readonly electiveGroups?: readonly {
-    readonly group: string;
-    readonly minRequired: number;
-    readonly options: readonly ISelfRegistrationCourse[];
-  }[];
-  readonly optionalElectives?: readonly ISelfRegistrationCourse[];
 }
 
 /* ── Extra year ─────────────────────────────────────────────────────────── */
@@ -188,20 +165,6 @@ export class RegistrationService {
 
   me(): Observable<IAPIResponse<IMyRegistration>> {
     return this.http.get<IAPIResponse<IMyRegistration>>(`${this.baseUrl}/me`);
-  }
-
-  /** What the student can register: fixed courses + elective choices. */
-  options(): Observable<IAPIResponse<ISelfRegistrationOptions>> {
-    return this.http.get<IAPIResponse<ISelfRegistrationOptions>>(`${this.baseUrl}/me/options`);
-  }
-
-  /** The student registers their own courses. */
-  selfRegister(
-    electiveCourseIds: string[]
-  ): Observable<IAPIResponse<IMyRegistration['registration']>> {
-    return this.http.post<IAPIResponse<IMyRegistration['registration']>>(`${this.baseUrl}/me`, {
-      electiveCourseIds,
-    });
   }
 
   editElectives(body: {
