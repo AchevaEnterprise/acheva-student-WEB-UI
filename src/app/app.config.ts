@@ -1,3 +1,4 @@
+import { payloadInterceptor } from './core/security/payload.interceptor';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
@@ -29,7 +30,12 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideHttpClient(
-      withInterceptors([errorHandlerInterceptor, retryInterceptor, authInterceptor])
+      withInterceptors([
+        errorHandlerInterceptor,
+        retryInterceptor,
+        authInterceptor,
+        payloadInterceptor,
+      ])
     ),
     provideStore({
       profile: profileReducer,
