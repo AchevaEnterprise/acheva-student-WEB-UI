@@ -106,13 +106,16 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       // Results held by school fees (2026-12-10): not an error to toast.
-      // The Results page shows why and how to pay; the dashboard says so.
+      // From the Results page the student goes straight to School Fees,
+      // which says their results open once they pay (2026-12-12).
       if (
         error.status === HttpStatusCode.Forbidden &&
         error.error?.code === 'SCHOOL_FEES_REQUIRED'
       ) {
         resultsAccess.held(error.error?.message ?? null);
-        if (/^\/results(\/|\?|$)/.test(router.url)) void router.navigateByUrl('/results-held');
+        if (/^\/results(\/|\?|$)/.test(router.url)) {
+          void router.navigateByUrl('/school-fees?held=results');
+        }
         return throwError(() => error);
       }
 

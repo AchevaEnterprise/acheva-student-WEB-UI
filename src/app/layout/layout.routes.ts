@@ -32,12 +32,10 @@ export const routes: Routes = [
         loadComponent: () => import('../features/results/results').then((m) => m.Results),
       },
       {
+        // The old "results held" page (2026-12-10). A held student now goes
+        // straight to School Fees (the user, 2026-12-12); old links follow.
         path: 'results-held',
-        data: {
-          title: 'My Result',
-        },
-        loadComponent: () =>
-          import('../features/results-held/results-held').then((m) => m.ResultsHeld),
+        redirectTo: '/school-fees?held=results',
       },
       {
         path: 'registration',

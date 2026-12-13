@@ -70,8 +70,6 @@ describe('Registration — excused courses', () => {
           useValue: {
             me: () => of({ data: payload(excusedCourses) }),
             editElectives: () => of({ data: payload(excusedCourses) }),
-            options: () => of({ data: { blocked: true, reason: 'n/a' } }),
-            selfRegister: () => of({ data: null }),
           },
         },
       ],

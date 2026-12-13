@@ -6,6 +6,12 @@
     </div>
   </header>
 
+  @if (resultsHeldLine(); as line) {
+    <p class="held-line acva-para-1 m-0" role="status" data-testid="results-held-line">
+      {{ line }}
+    </p>
+  }
+
   @if (loading()) {
     <app-skeleton width="100%" height="12rem" />
     <app-skeleton width="100%" height="9rem" />
@@ -33,18 +39,19 @@
           <li class="reg__row">
             <span class="acva-para-1">First semester</span>
             <span class="reg__chip acva-caption" [class.reg__chip--open]="gate.firstSemester.cleared">
-              {{ gate.firstSemester.cleared ? 'Open to you' : 'Pay something first' }}
+              {{ gate.firstSemester.cleared ? 'Cleared' : 'Pay something first' }}
             </span>
           </li>
           <li class="reg__row">
             <span class="acva-para-1">Second semester</span>
             <span class="reg__chip acva-caption" [class.reg__chip--open]="gate.secondSemester.cleared">
-              {{ gate.secondSemester.cleared ? 'Open to you' : 'Needs the full fee' }}
+              {{ gate.secondSemester.cleared ? 'Cleared' : 'Needs the full fee' }}
             </span>
           </li>
         </ul>
         <p class="acva-caption text-neutral-500 m-0">
-          One payment opens first-semester registration; second semester needs your fees in full.
+          Your courses are registered for you as soon as a semester is cleared, and its results
+          open: one payment clears the first semester, the full fee clears the second.
         </p>
       </div>
     }
