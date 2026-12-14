@@ -143,6 +143,21 @@ export class ReceiptUpload implements OnInit, OnDestroy {
     if (outstanding !== null && kobo > outstanding) {
       return `That is more than the ${formatNaira(outstanding)} you still owe. If your receipt covers more than school fees, enter only the school-fees part.`;
     }
+    // A receipt is one of the plan's payments, held to the server's rule
+    // (`receiptPlanProblem`): the whole fee on a one-payment plan, the
+    // balance on the last allowed payment, otherwise at least 30%.
+    const standing = this.page()?.standing;
+    const next = standing?.nextPayment;
+    if (standing && next) {
+      if (next.mustClear && kobo < next.maximumKobo) {
+        return standing.paymentsAllowed <= 1 && standing.paymentsMade === 0
+          ? `Your school fees are paid in one payment, so the receipt must be for ${formatNaira(next.maximumKobo)}.`
+          : `This payment must clear the ${formatNaira(next.maximumKobo)} you still owe.`;
+      }
+      if (kobo < next.minimumKobo) {
+        return `Each payment must be at least ${formatNaira(next.minimumKobo)}.`;
+      }
+    }
     return null;
   });
 

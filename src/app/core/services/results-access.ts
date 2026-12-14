@@ -8,8 +8,9 @@ import { IResultsAccess } from '../models/results-access.model';
 
 /**
  * Whether the student's results are open (the user, 2026-12-10): they wait
- * on school fees the way registration does — one payment opens first
- * semester, the full fee second semester. The server refuses every results
+ * on school fees the way registration does — the first payment (the whole
+ * fee on a one-payment plan) opens first semester, the full fee second
+ * semester. The server refuses every results
  * route with `SCHOOL_FEES_REQUIRED` while they are held; this keeps the
  * portal from offering what would be refused, and says what to pay.
  */

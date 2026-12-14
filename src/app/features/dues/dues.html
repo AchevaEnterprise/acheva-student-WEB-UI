@@ -92,7 +92,7 @@
         <!-- The student picks the amount, inside the department's rules. -->
         <div class="pay">
           <label class="pay__label acva-caption" for="dues-amount">
-            Payment {{ next.number }} of {{ next.of }}
+            {{ next.of === 1 ? 'Paid in one payment' : 'Payment ' + next.number + ' of ' + next.of }}
             @if (next.dueDate) {
               ·
               {{ deadlinePassed(next.dueDate) ? 'deadline passed' : 'deadline' }}
@@ -193,7 +193,7 @@
 
             <span class="schedule__body">
               <span class="acva-para-1">
-                Payment {{ row.position }}
+                {{ paymentRows().length === 1 ? 'Full payment' : 'Payment ' + row.position }}
                 @if (row.state === 'paid') {
                   <span class="schedule__state acva-caption">paid</span>
                 } @else if (row.state === 'next') {

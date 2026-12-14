@@ -40,9 +40,11 @@ interface IPaymentRow {
  *
  * Built like Departmental Dues on purpose, down to the stylesheet: one
  * number first ("how much do I still owe?"), then the amount box with the
- * 30% rule checked as they type, then the schedule. What is new here is the
- * line that matters most to a student mid-session — whether their fees let
- * them register: one payment opens first semester, the whole fee second.
+ * plan's rule checked as they type, then the schedule. What is new here is
+ * the line that matters most to a student mid-session — whether their fees
+ * let them register: the first payment opens first semester (the whole fee
+ * on a one-payment plan), the whole fee second. Every line follows the
+ * number of payments Acheva set, 1 to 3.
  */
 @Component({
   selector: 'app-school-fees',
@@ -71,7 +73,7 @@ export class SchoolFees implements OnInit {
   readonly resultsHeldLine = computed(() => {
     const access = this.resultsAccess.access();
     if (!this.fromResults() || !access || access.open) return null;
-    return access.reason ?? 'Your results open once you make a school fees payment.';
+    return access.reason ?? 'Your results open once your school fees are paid.';
   });
   readonly starting = signal<PaymentChoice | null>(null);
   readonly page = signal<ISchoolFeesPage | null>(null);
@@ -100,6 +102,27 @@ export class SchoolFees implements OnInit {
   readonly next = computed(() => this.standing()?.nextPayment ?? null);
   readonly minimumPercent = MIN_PAYMENT_PERCENT;
 
+  /**
+   * The plan Acheva set takes the fee in ONE payment (the user, 2026-12-14:
+   * "i set up this department's school fees to be one time, but the app is
+   * assuming … 3 installments"). Every line on the page follows it.
+   */
+  readonly onePayment = computed(() => (this.standing()?.paymentsAllowed ?? 1) <= 1);
+
+  /**
+   * What clears the first semester — the server's rule: the whole fee on a
+   * one-payment plan, else the first payment of at least 30%.
+   */
+  readonly firstSemesterKobo = computed(() => {
+    const standing = this.standing();
+    if (!standing) return 0;
+    if (standing.paymentsAllowed <= 1) return standing.totalKobo;
+    return Math.min(
+      Math.ceil((standing.totalKobo * MIN_PAYMENT_PERCENT) / 100),
+      standing.totalKobo
+    );
+  });
+
   /** The amount field, as typed, in naira. Prefilled with the suggestion. */
   readonly amountNaira = signal('');
   readonly amountKobo = computed(() => toKobo(this.amountNaira()));
@@ -112,7 +135,9 @@ export class SchoolFees implements OnInit {
     if (!Number.isInteger(kobo) || kobo <= 0) return 'Enter an amount.';
     if (kobo > next.maximumKobo) return `You owe ${this.money(next.maximumKobo)}.`;
     if (next.mustClear && kobo !== next.maximumKobo) {
-      return `Your last allowed payment must clear the balance of ${this.money(next.maximumKobo)}.`;
+      return next.of === 1 && !this.paymentsUsedUp()
+        ? `Your school fees are paid in one payment of ${this.money(next.maximumKobo)}.`
+        : `Your last allowed payment must clear the balance of ${this.money(next.maximumKobo)}.`;
     }
     if (kobo < next.minimumKobo) return `Pay at least ${this.money(next.minimumKobo)}.`;
     return null;

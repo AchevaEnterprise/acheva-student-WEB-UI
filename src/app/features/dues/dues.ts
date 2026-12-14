@@ -117,7 +117,9 @@ export class Dues implements OnInit {
     if (!Number.isInteger(kobo) || kobo <= 0) return 'Enter an amount.';
     if (kobo > next.maximumKobo) return `You owe ${this.money(next.maximumKobo)}.`;
     if (next.mustClear && kobo !== next.maximumKobo) {
-      return `Your last allowed payment must clear the balance of ${this.money(next.maximumKobo)}.`;
+      return next.of === 1
+        ? `This due is paid in one payment of ${this.money(next.maximumKobo)}.`
+        : `Your last allowed payment must clear the balance of ${this.money(next.maximumKobo)}.`;
     }
     if (kobo < next.minimumKobo) return `Pay at least ${this.money(next.minimumKobo)}.`;
     return null;
