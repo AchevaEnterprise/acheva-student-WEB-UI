@@ -39,7 +39,13 @@
           <li class="reg__row">
             <span class="acva-para-1">First semester</span>
             <span class="reg__chip acva-caption" [class.reg__chip--open]="gate.firstSemester.cleared">
-              {{ gate.firstSemester.cleared ? 'Cleared' : 'Pay something first' }}
+              {{
+                gate.firstSemester.cleared
+                  ? 'Cleared'
+                  : onePayment()
+                    ? 'Needs the full fee'
+                    : 'Needs your first payment'
+              }}
             </span>
           </li>
           <li class="reg__row">
@@ -49,9 +55,15 @@
             </span>
           </li>
         </ul>
-        <p class="acva-caption text-neutral-500 m-0">
-          Your courses are registered for you as soon as a semester is cleared, and its results
-          open: one payment clears the first semester, the full fee clears the second.
+        <p class="acva-caption text-neutral-500 m-0" data-testid="clearance-rule">
+          @if (onePayment()) {
+            Your school fees are paid in one payment. Once it is made, both semesters are
+            cleared: your courses are registered for you and your results open.
+          } @else {
+            Your courses are registered for you as soon as a semester is cleared, and its results
+            open: your first payment (at least {{ money(firstSemesterKobo()) }}) clears the first
+            semester, the full fee clears the second.
+          }
         </p>
       </div>
     }
@@ -95,6 +107,8 @@
             <label class="pay__label acva-caption" for="fees-amount">
               @if (paymentsUsedUp()) {
                 The rest of your fees
+              } @else if (next.of === 1) {
+                Your school fees, in one payment
               } @else {
                 Payment {{ next.number }} of {{ next.of }}
               }
@@ -182,9 +196,15 @@
     <div class="panel">
       <div class="panel__head">
         <p class="acva-para-2 fw-500 m-0">Payment deadlines</p>
-        <p class="acva-caption text-neutral-500 m-0">
-          Pay any time before each deadline. You choose each amount: at least
-          {{ minimumPercent }}% of your fees, and your last payment clears them.
+        <p class="acva-caption text-neutral-500 m-0" data-testid="schedule-rule">
+          @if (onePayment()) {
+            Your school fees are paid in one payment: the full {{ money(standing()!.totalKobo) }},
+            any time before the deadline.
+          } @else {
+            Pay any time before each deadline. You choose each amount: at least
+            {{ minimumPercent }}% of your fees, and payment {{ standing()!.paymentsAllowed }}
+            clears them.
+          }
         </p>
       </div>
 
@@ -207,7 +227,7 @@
 
             <span class="schedule__body">
               <span class="acva-para-1">
-                Payment {{ row.position }}
+                {{ onePayment() ? 'Full payment' : 'Payment ' + row.position }}
                 @if (row.state === 'paid') {
                   <span class="schedule__state acva-caption">paid</span>
                 } @else if (row.state === 'next') {
