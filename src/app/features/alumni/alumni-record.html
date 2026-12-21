@@ -1,0 +1,136 @@
+<section class="record" aria-labelledby="record-title">
+  <div class="record__head">
+    <div>
+      <h1 id="record-title" class="acva-heading-5 fw-500">My Results</h1>
+      <p class="acva-para-1 record__lead">
+        Your results from your department's archive, as your Head of Department approved them.
+      </p>
+    </div>
+    @if (hasResults()) {
+      <app-button
+        class="record__download"
+        label="Download PDF"
+        type="outline"
+        data-testid="alumni-download"
+        [loading]="downloading()"
+        (clickEvent)="download()"
+      />
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card record__who">
+      @for (n of [1, 2, 3, 4]; track n) {
+        <app-skeleton height="2.5rem" />
+      }
+    </div>
+    <div class="card"><app-skeleton height="12rem" /></div>
+  } @else if (failed()) {
+    <div class="card record__problem" role="alert">
+      <p class="acva-para-1">We could not load your results.</p>
+      <button type="button" class="record__retry acva-para-1" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @if (profile(); as me) {
+      <dl class="card record__who" data-testid="alumni-profile">
+        <div>
+          <dt class="acva-caption">Name</dt>
+          <dd class="acva-para-1">{{ me.fullName }}</dd>
+        </div>
+        <div>
+          <dt class="acva-caption">Reg. Number</dt>
+          <dd class="acva-para-1">{{ me.registrationNumber }}</dd>
+        </div>
+        <div>
+          <dt class="acva-caption">Department</dt>
+          <dd class="acva-para-1">{{ me.department?.name ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="acva-caption">Faculty</dt>
+          <dd class="acva-para-1">{{ me.faculty?.name ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="acva-caption">Admission Year</dt>
+          <dd class="acva-para-1">{{ me.admissionYear }}</dd>
+        </div>
+        <div>
+          <dt class="acva-caption">Level</dt>
+          <dd class="acva-para-1" data-testid="alumni-level">{{ me.standing }}</dd>
+        </div>
+        <div>
+          <dt class="acva-caption">Course Advisor</dt>
+          <dd class="acva-para-1" data-testid="alumni-advisor">{{ me.courseAdvisor }}</dd>
+        </div>
+        <div>
+          <dt class="acva-caption">CGPA</dt>
+          <dd class="acva-para-1 record__cgpa" data-testid="alumni-cgpa">
+            {{ hasResults() ? gpa(record()!.cumulative.gpa) : '—' }}
+          </dd>
+        </div>
+      </dl>
+    }
+
+    @if (!hasResults()) {
+      <div class="card">
+        <app-empty-state
+          description="Your department has not approved any of your results yet. They appear here once its Head approves the sheets that carry them."
+        />
+      </div>
+    } @else {
+      <p class="acva-caption record__count">
+        {{ courseCount() }} {{ courseCount() === 1 ? 'course' : 'courses' }} over
+        {{ record()!.sessions.length }} {{ record()!.sessions.length === 1 ? 'session' : 'sessions' }}
+      </p>
+
+      @for (session of record()!.sessions; track session.session) {
+        <article class="card record__session" [attr.data-testid]="'alumni-session-' + session.session">
+          <h2 class="acva-heading-6 fw-500">{{ session.session }} session</h2>
+
+          @for (semester of session.semesters; track semester.semester) {
+            <section class="record__semester">
+              <h3 class="acva-para-1 fw-500 record__semester-title">{{ semesterHeading(semester) }}</h3>
+              <div class="record__scroll">
+                <table class="record__table">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="acva-caption">Code</th>
+                      <th scope="col" class="acva-caption col-title">Course title</th>
+                      <th scope="col" class="acva-caption num">Units</th>
+                      <th scope="col" class="acva-caption num">Grade</th>
+                      <th scope="col" class="acva-caption num">
+                        <span class="wide">Grade points</span><span class="narrow">Points</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (course of semester.courses; track course.code) {
+                      <tr>
+                        <td class="acva-para-1 code">
+                          {{ course.code }}
+                          <span class="title-under acva-caption">{{ course.title }}</span>
+                        </td>
+                        <td class="acva-para-1 col-title">{{ course.title }}</td>
+                        <td class="acva-para-1 num">{{ course.units ?? '—' }}</td>
+                        <td class="acva-para-1 num" [class.fail]="course.grade === 'F'">{{ course.grade ?? '—' }}</td>
+                        <td class="acva-para-1 num">{{ course.gradePoints ?? '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="record__totals acva-para-1">
+                <span>Units <strong>{{ semester.totals.units }}</strong></span>
+                <span>GPA <strong data-testid="alumni-gpa">{{ gpa(semester.totals.gpa) }}</strong></span>
+                <span>CGPA <strong>{{ gpa(semester.cumulative.gpa) }}</strong></span>
+              </p>
+            </section>
+          }
+        </article>
+      }
+
+      @for (notice of notices(); track $index) {
+        <p class="acva-caption record__notice">{{ notice }}</p>
+      }
+    }
+  }
+</section>

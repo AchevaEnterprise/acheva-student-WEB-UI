@@ -1,0 +1,198 @@
+:host {
+  display: block;
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.record__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.record__lead {
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+  padding: 24px;
+}
+
+.record__who {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+
+  dt {
+    color: #6b7280;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    color: #111827;
+    overflow-wrap: anywhere;
+  }
+}
+
+.record__cgpa {
+  color: #2793ff;
+  font-weight: 500;
+}
+
+.record__count {
+  color: #6b7280;
+}
+
+.record__session {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.record__semester + .record__semester {
+  border-top: 1px solid #eef2f7;
+  padding-top: 16px;
+}
+
+.record__semester-title {
+  color: #2793ff;
+  margin-bottom: 8px;
+}
+
+.record__scroll {
+  overflow-x: auto;
+}
+
+.record__table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    text-align: left;
+    color: #6b7280;
+    font-weight: 400;
+    padding: 8px 12px;
+    background: #f5f9ff;
+  }
+
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f4f8;
+    color: #1f2937;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .code {
+    white-space: nowrap;
+  }
+
+  // On a phone the title goes under the code, so the table fits its card.
+  .title-under,
+  .narrow {
+    display: none;
+  }
+
+  .fail {
+    color: #2793ff;
+    font-weight: 500;
+  }
+}
+
+.record__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  justify-content: flex-end;
+  margin-top: 8px;
+  color: #4b5563;
+
+  strong {
+    color: #111827;
+    font-weight: 500;
+  }
+}
+
+.record__notice {
+  color: #6b7280;
+}
+
+.record__problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.record__retry {
+  border: 1px solid #2793ff;
+  color: #2793ff;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+@media (width <= 767px) {
+  .record__head {
+    flex-direction: column;
+  }
+
+  .record__download {
+    width: 100%;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .record__who {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .record__totals {
+    justify-content: flex-start;
+  }
+
+  .record__table {
+    th,
+    td {
+      padding-inline: 8px;
+    }
+
+    .col-title,
+    .wide {
+      display: none;
+    }
+
+    .narrow {
+      display: inline;
+    }
+
+    .code {
+      white-space: normal;
+    }
+
+    .title-under {
+      display: block;
+      color: #6b7280;
+    }
+  }
+}
