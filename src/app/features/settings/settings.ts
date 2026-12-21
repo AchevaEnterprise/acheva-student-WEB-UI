@@ -50,7 +50,7 @@ export class Settings {
     // },
     {
       label: 'Security',
-      description: 'Reset your password',
+      description: 'Your password and devices',
       route: 'security',
       active_icon: 'icons/general/inactive-security-settings-icon.svg',
       inactive_icon: 'icons/general/inactive-security-settings-icon.svg',
