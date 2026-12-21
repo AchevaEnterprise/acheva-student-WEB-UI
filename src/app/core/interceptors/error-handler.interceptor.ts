@@ -14,6 +14,10 @@ const maxRefreshFailures = 2;
 let lastRefreshFailure = 0;
 const refreshCooldownMs = 30000; // 30 seconds
 
+/** Routes that start or renew a session: their 401 is an answer, not a lapse. */
+const isAuthStep = (url: string): boolean =>
+  /\/auth\/[^?]*(refresh-token|signin|login|device-code\/)/.test(url);
+
 export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthenticationService);
   const toast = inject(ToastService);
@@ -23,6 +27,15 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
+      // A refused renewal or sign-in step is final: never renew to retry it.
+      // The renewal used to catch its OWN 401 here, find a renewal "in
+      // progress" (itself) and wait on it forever, so a session the server
+      // had ended (a removed device, 2026-12-20, or a deactivated account)
+      // was never signed out: the page just stopped loading.
+      if (error.status === HttpStatusCode.Unauthorized && isAuthStep(req.url)) {
+        return throwError(() => error);
+      }
+
       if (error.status === HttpStatusCode.Unauthorized) {
         const refreshToken = authService.getRefreshToken;
 
@@ -44,9 +57,8 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
           );
         }
 
-        refreshInProgress = true;
-
-        // Circuit breaker check
+        // Circuit breaker check — before claiming the renewal, or a tripped
+        // breaker leaves it claimed and every later 401 waits forever.
         const now = Date.now();
         if (
           refreshFailureCount >= maxRefreshFailures &&
@@ -55,6 +67,8 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
           authService.logOut();
           return throwError(() => new Error('Token refresh circuit breaker active'));
         }
+
+        refreshInProgress = true;
 
         return authService.refreshToken(refreshToken).pipe(
           switchMap((res) => {
@@ -76,7 +90,9 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
           }),
           catchError((refreshError) => {
             refreshInProgress = false;
-            refreshSubject.complete();
+            // ERROR the requests waiting on this renewal: completing it ended
+            // them with no value, so their pages showed placeholders forever.
+            refreshSubject.error(refreshError);
             refreshSubject = new Subject<string>();
 
             refreshFailureCount++;
@@ -93,6 +109,14 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       // portal's convention. Used by logout, where the user is already signed
       // out locally and has nothing to act on.
       if (req.headers.has('X-Silent-Error')) {
+        return throwError(() => error);
+      }
+
+      // A new account confirms its ID before anything else (2026-12-21): not
+      // an error to toast — take them to the ID page.
+      if (error.status === HttpStatusCode.Forbidden && error.error?.code === 'IDENTITY_REQUIRED') {
+        authService.setIdentityRequired(true, error.error?.identityStatus ?? 'REQUIRED');
+        if (!router.url.startsWith('/identity')) void router.navigateByUrl('/identity');
         return throwError(() => error);
       }
 

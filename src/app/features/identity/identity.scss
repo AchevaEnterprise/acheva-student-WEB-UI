@@ -1,0 +1,228 @@
+/* Confirm it's you (2026-12-21). Built like the payment lock page: brand
+   blue on its #77BBFF tint, nothing heavier than 500. */
+
+$brand: #2793ff;
+$tint: rgb(119 187 255 / 18%);
+$ink: #10243a;
+$muted: #6b7280;
+$border: #e5e7eb;
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: #f4f7fb;
+}
+
+.idc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 40px 16px;
+}
+
+.idc__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.idc__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(36rem, 100%);
+  padding: 32px 24px;
+  border: 1px solid $border;
+  border-radius: 16px;
+  background: #fff;
+  color: $ink;
+  text-align: center;
+}
+
+.idc__badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: $tint;
+
+  svg {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: $brand;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.idc__lead,
+.idc__muted {
+  max-width: 30rem;
+  color: $muted;
+}
+
+.idc__who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.idc__chip {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: $tint;
+  color: $brand;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.idc__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #bcdcff;
+  border-radius: 12px;
+  background: #f6faff;
+  text-align: left;
+}
+
+.idc__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.idc__tips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: $muted;
+  list-style: none;
+
+  li::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 8px 2px 0;
+    border-radius: 50%;
+    background: $brand;
+  }
+}
+
+.idc__preview {
+  width: 100%;
+  margin: 0;
+
+  img {
+    display: block;
+    width: 100%;
+    max-height: 18rem;
+    border: 1px solid $border;
+    border-radius: 12px;
+    object-fit: contain;
+    background: #f9fafb;
+  }
+}
+
+.idc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.idc__file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.idc__problem {
+  color: #b42318;
+}
+
+.idc__privacy {
+  max-width: 30rem;
+  color: $muted;
+}
+
+.idc__foot {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid $brand;
+  border-radius: 999px;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-within {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+.btn--primary {
+  background: $brand;
+  color: #fff;
+}
+
+.btn--ghost {
+  border-color: #c7dcf5;
+  background: #fff;
+  color: $brand;
+}
+
+.link {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid $brand;
+  border-radius: 8px;
+  background: #fff;
+  color: $brand;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+@media (width <= 480px) {
+  .btn {
+    width: 100%;
+  }
+
+  .idc__card {
+    padding: 24px 16px;
+  }
+}

@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { ToastService } from '../../../../core/utility/toast.service';
 import { Button } from '../../../../shared/form/button/button';
 import { AuthenticationService } from '../../../auth/services/auth.service';
+import { DevicesCardComponent } from '../../component/devices-card/devices-card.component';
 
 /**
  * Reset password while signed in.
@@ -16,7 +17,7 @@ import { AuthenticationService } from '../../../auth/services/auth.service';
  */
 @Component({
   selector: 'app-security',
-  imports: [Button],
+  imports: [Button, DevicesCardComponent],
   templateUrl: './security.html',
   styleUrl: './security.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

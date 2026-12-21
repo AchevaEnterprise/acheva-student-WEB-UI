@@ -14,6 +14,15 @@ import { AuthBanner } from '../../components/auth-banner/auth-banner';
 import { Subscription, finalize } from 'rxjs';
 import { AuthenticationService } from '../../services/auth.service';
 import { ToastService } from '../../../../core/utility/toast.service';
+import {
+  deviceCodeProblem,
+  IDeviceCodeRequired,
+  isDeviceCodeRequired,
+} from '../../../../core/security/device-sign-in';
+import {
+  DeviceCodeStepComponent,
+  IDeviceCodeEntry,
+} from '../../components/device-code-step/device-code-step.component';
 
 @Component({
   selector: 'app-login',
@@ -30,6 +39,7 @@ import { ToastService } from '../../../../core/utility/toast.service';
     AuthBanner,
     Button,
     Svg,
+    DeviceCodeStepComponent,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',
@@ -41,6 +51,10 @@ export class Login implements OnDestroy {
 
   showPassword = signal(false);
   isLoading = signal(false);
+  /** A sign-in waiting on the code emailed for a new browser (2026-12-20). */
+  readonly codeStep = signal<IDeviceCodeRequired | null>(null);
+  readonly codeError = signal('');
+  readonly checkingCode = signal(false);
   private readonly sub: Subscription = new Subscription();
 
   form: FormGroup = new FormGroup({
@@ -71,7 +85,13 @@ export class Login implements OnDestroy {
         .pipe(finalize(() => this.isLoading.set(false)))
         .subscribe({
           next: (res) => {
-            if (res.status) this.router.navigate(['/dashboard']);
+            if (!res.status) return;
+            if (isDeviceCodeRequired(res.data)) {
+              this.codeError.set('');
+              this.codeStep.set(res.data);
+              return;
+            }
+            void this.router.navigateByUrl(this.authService.homeRoute());
           },
           error: (err: HttpErrorResponse) => {
             if (
@@ -106,6 +126,64 @@ export class Login implements OnDestroy {
       },
       error: () => undefined,
     });
+  }
+
+  /** The code from the email finishes the sign-in. */
+  submitCode(entry: IDeviceCodeEntry): void {
+    const held = this.codeStep();
+    if (!held || this.checkingCode()) return;
+    this.checkingCode.set(true);
+    this.codeError.set('');
+    this.sub.add(
+      this.authService
+        .verifyDeviceCode(held.challengeId, entry.code, entry.remember)
+        .pipe(finalize(() => this.checkingCode.set(false)))
+        .subscribe({
+          next: (res) => {
+            if (res.status) void this.router.navigateByUrl(this.authService.homeRoute());
+          },
+          error: (err: unknown) => this.codeRefused(err),
+        })
+    );
+  }
+
+  resendCode(): void {
+    const held = this.codeStep();
+    if (!held) return;
+    this.codeError.set('');
+    this.sub.add(
+      this.authService.resendDeviceCode(held.challengeId).subscribe({
+        next: (res) => {
+          this.codeStep.set({ ...held, ...res.data });
+          this.toast.showNotification(
+            'success',
+            'New code sent',
+            `Check ${res.data.sentTo}. Only the newest code works.`
+          );
+        },
+        error: (err: unknown) => this.codeRefused(err),
+      })
+    );
+  }
+
+  /** Back to the email and password (keeps what was typed). */
+  leaveCodeStep(): void {
+    this.codeStep.set(null);
+    this.codeError.set('');
+  }
+
+  private codeRefused(err: unknown): void {
+    const problem = deviceCodeProblem(err);
+    const held = this.codeStep();
+    if (problem.startAgain) {
+      this.leaveCodeStep();
+      this.toast.showNotification('warning', 'Sign in again', problem.message);
+      return;
+    }
+    if (held && problem.resendInSeconds !== null) {
+      this.codeStep.set({ ...held, resendInSeconds: problem.resendInSeconds });
+    }
+    this.codeError.set(problem.message);
   }
 
   togglePasswordVisibility() {

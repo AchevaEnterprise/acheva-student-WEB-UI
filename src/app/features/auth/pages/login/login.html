@@ -11,96 +11,96 @@
     <div class="acheva-logo-container logo-md">
       <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'3rem'"></app-svg>
 
-      <app-svg
-        class="company-logo-name"
-        src="icons/logos/company-name-logo.svg"
-      ></app-svg>
+      <app-svg class="company-logo-name" src="icons/logos/company-name-logo.svg"></app-svg>
     </div>
 
-    <div class="form-section-wrapper">
-      <div class="login-header text-center">
-        <p class="acva-heading-3 fw-400">Student Login</p>
-        <p class="acva-para-1 text-neutral-500">
-          Sign in to see your results, register courses and pay dues
+    @if (codeStep(); as held) {
+      <app-device-code-step
+        [held]="held"
+        [busy]="checkingCode()"
+        [error]="codeError()"
+        (submitCode)="submitCode($event)"
+        (resend)="resendCode()"
+        (back)="leaveCodeStep()"
+      />
+    } @else {
+      <div class="form-section-wrapper">
+        <div class="login-header text-center">
+          <p class="acva-heading-3 fw-400">Student Login</p>
+          <p class="acva-para-1 text-neutral-500">
+            Sign in to see your results, register courses and pay dues
+          </p>
+        </div>
+
+        <div class="form-wrap">
+          <div class="input-style-1 acheva-input w-full">
+            <p class="acva-para-2 fw-400 label-text">Email</p>
+
+            <mat-form-field [style.width.%]="100" appearance="outline">
+              <input matInput type="text" placeholder="" formControlName="email" />
+
+              <span matPrefix mat-icon-button>
+                <app-svg
+                  svgWidth="1rem"
+                  svgHeight="1rem"
+                  src="icons/general/email-icon.svg"
+                ></app-svg>
+              </span>
+            </mat-form-field>
+          </div>
+
+          <div class="input-style-1 acheva-input w-full">
+            <p class="acva-para-2 fw-400 label-text">Password</p>
+
+            <mat-form-field [style.width.%]="100" appearance="outline">
+              <input
+                matInput
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+              />
+
+              <span matPrefix>
+                <app-svg
+                  svgWidth="1rem"
+                  svgHeight="1rem"
+                  src="icons/general/lock-icon.svg"
+                ></app-svg
+              ></span>
+
+              <button
+                type="button"
+                class="cursor-pointer"
+                matSuffix
+                (click)="togglePasswordVisibility()"
+              >
+                <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </mat-form-field>
+
+            <a
+              class="tap acva-para-1 place-self-end text-blue-400 float-right underline"
+              routerLink="../password-reset"
+            >
+              Forgot your password?
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="submit-section">
+        <app-button
+          class="w-full max-w-96"
+          label="Log In"
+          [disabled]="form.invalid"
+          [loading]="isLoading()"
+          (clickEvent)="submitForm()"
+        />
+
+        <p class="acva-para-1 place-self-center">
+          Don’t have an Account?
+          <a class="text-blue-400" routerLink="../create-account">Sign Up</a>
         </p>
       </div>
-
-      <div class="form-wrap">
-        <div class="input-style-1 acheva-input w-full">
-          <p class="acva-para-2 fw-400 label-text">Email</p>
-
-          <mat-form-field [style.width.%]="100" appearance="outline">
-            <input
-              matInput
-              type="text"
-              placeholder=""
-              formControlName="email"
-            />
-
-            <span matPrefix mat-icon-button>
-              <app-svg
-                svgWidth="1rem"
-                svgHeight="1rem"
-                src="icons/general/email-icon.svg"
-              ></app-svg>
-            </span>
-          </mat-form-field>
-        </div>
-
-        <div class="input-style-1 acheva-input w-full">
-          <p class="acva-para-2 fw-400 label-text">Password</p>
-
-          <mat-form-field [style.width.%]="100" appearance="outline">
-            <input
-              matInput
-              [type]="showPassword() ? 'text' : 'password'"
-              formControlName="password"
-            />
-
-            <span matPrefix>
-              <app-svg
-                svgWidth="1rem"
-                svgHeight="1rem"
-                src="icons/general/lock-icon.svg"
-              ></app-svg
-            ></span>
-
-            <button
-              type="button"
-              class="cursor-pointer"
-              matSuffix
-              (click)="togglePasswordVisibility()"
-            >
-              <mat-icon>{{
-                showPassword() ? 'visibility_off' : 'visibility'
-              }}</mat-icon>
-            </button>
-          </mat-form-field>
-
-          <a
-            class="tap acva-para-1 place-self-end text-blue-400 float-right underline"
-            routerLink="../password-reset"
-          >
-            Forgot your password?
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <div class="submit-section">
-      <app-button
-        class="w-full max-w-96"
-        label="Log In"
-        [disabled]="form.invalid"
-        [loading]="isLoading()"
-        (clickEvent)="submitForm()"
-      />
-
-      <p class="acva-para-1 place-self-center">
-        Don’t have an Account?
-        <a class="text-blue-400" routerLink="../create-account">Sign Up</a>
-      </p>
-
-    </div>
+    }
   </form>
 </div>

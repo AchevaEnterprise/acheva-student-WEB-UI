@@ -1,0 +1,160 @@
+<main class="idc">
+  <div class="idc__logo">
+    <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'2.5rem'"></app-svg>
+    <app-svg class="idc__name" src="icons/logos/company-name-logo.svg"></app-svg>
+  </div>
+
+  <section class="idc__card" aria-labelledby="idc-title" data-testid="identity-page">
+    @switch (stage()) {
+      @case ('loading') {
+        <app-skeleton width="100%" height="14rem" />
+      }
+
+      @case ('error') {
+        <h1 id="idc-title" class="acva-heading-5 fw-500 m-0">Confirm it's you</h1>
+        <p class="idc__lead acva-para-1 m-0">We couldn't load this page. Check your connection.</p>
+        <button type="button" class="btn btn--primary acva-para-1" (click)="load()">Try again</button>
+      }
+
+      @case ('confirmed') {
+        <span class="idc__badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+        </span>
+        <h1 id="idc-title" class="acva-heading-5 fw-500 m-0" data-testid="identity-confirmed">
+          Your identity is confirmed
+        </h1>
+        <p class="idc__lead acva-para-1 m-0">
+          @if (state()?.documentLabel) {
+            Thanks. We matched your name on your {{ documentPhrase() }}.
+          } @else {
+            Thanks. Your account is ready.
+          }
+        </p>
+        <button type="button" class="btn btn--primary acva-para-1" (click)="continue()">Continue</button>
+      }
+
+      @case ('review') {
+        <span class="idc__badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2.5" /></svg>
+        </span>
+        <h1 id="idc-title" class="acva-heading-5 fw-500 m-0" data-testid="identity-review">
+          Acheva is checking your ID
+        </h1>
+        <p class="idc__lead acva-para-1 m-0">
+          A person at Acheva will look at the photo you sent and approve it or tell you what to change.
+          We'll email you at {{ email() }} when it's done. You can close this page.
+        </p>
+        <div class="idc__foot acva-caption">
+          <button type="button" class="link" (click)="load()">Check again</button>
+          <button type="button" class="link" (click)="signOut()">Sign out</button>
+        </div>
+      }
+
+      @default {
+        <h1 id="idc-title" class="acva-heading-5 fw-500 m-0">Confirm it's you</h1>
+        <p class="idc__lead acva-para-1 m-0">
+          Send a photo of an identity document with your name on it, so we know this account is
+          yours. Your NIN slip or card, driver's licence, international passport, voter's card, or
+          your country's national ID all work.
+        </p>
+
+        <div class="idc__who">
+          <span class="acva-caption idc__muted">We'll look for your name as your department has it</span>
+          <span class="idc__chip acva-para-1" data-testid="identity-name">{{ state()?.fullName }}</span>
+        </div>
+
+        @if (state()?.rejectedReason) {
+          <div class="idc__note" role="status" data-testid="identity-rejected">
+            <span class="acva-para-1 fw-500">Acheva couldn't confirm your last ID</span>
+            <span class="acva-para-1">{{ state()?.rejectedReason }}</span>
+          </div>
+        }
+
+        @if (reasons().length) {
+          <div class="idc__note" role="status" data-testid="identity-reasons">
+            <span class="acva-para-1 fw-500">That photo wasn't accepted · {{ triesLine() }}</span>
+            <ul class="idc__reasons">
+              @for (reason of reasons(); track reason) {
+                <li class="acva-para-1">{{ reason }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (preview()) {
+          <figure class="idc__preview">
+            <img [src]="preview()" alt="The photo of your ID you chose" />
+          </figure>
+          <div class="idc__actions">
+            <button
+              type="button"
+              class="btn btn--primary acva-para-1"
+              data-testid="identity-send"
+              [disabled]="stage() === 'sending'"
+              (click)="send()"
+            >
+              {{ stage() === 'sending' ? 'Reading your ID…' : 'Send this photo' }}
+            </button>
+            <button type="button" class="btn btn--ghost acva-para-1" [disabled]="stage() === 'sending'" (click)="clearPhoto()">
+              Choose another
+            </button>
+          </div>
+        } @else {
+          <ul class="idc__tips acva-para-1">
+            <li>Lay it flat, in good light</li>
+            <li>The side with your name, the whole card in the frame</li>
+            <li>No glare or fingers over your name</li>
+          </ul>
+          <div class="idc__actions">
+            <label class="btn btn--primary acva-para-1">
+              Take a photo
+              <input
+                class="idc__file"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                data-testid="identity-camera"
+                (change)="onPicked($event)"
+              />
+            </label>
+            <label class="btn btn--ghost acva-para-1">
+              Choose a photo
+              <input
+                class="idc__file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                data-testid="identity-file"
+                (change)="onPicked($event)"
+              />
+            </label>
+          </div>
+        }
+
+        @if (problem()) {
+          <p class="idc__problem acva-para-1 m-0" role="alert" data-testid="identity-problem">{{ problem() }}</p>
+        }
+
+        @if (state()?.canAskForReview && !preview()) {
+          <button
+            type="button"
+            class="link"
+            data-testid="identity-ask"
+            [disabled]="asking()"
+            (click)="askForReview()"
+          >
+            Ask Acheva to check my last photo instead
+          </button>
+        }
+
+        <p class="idc__privacy acva-caption m-0">
+          Your photo is read on Acheva's own servers. We keep only whether it matched, never the
+          text on your ID. A photo we couldn't confirm is kept for Acheva to check, then deleted.
+        </p>
+
+        <div class="idc__foot acva-caption">
+          <button type="button" class="link" (click)="signOut()">Sign out</button>
+        </div>
+      }
+    }
+  </section>
+</main>

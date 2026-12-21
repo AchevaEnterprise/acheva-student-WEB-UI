@@ -79,6 +79,17 @@
               <mat-hint id="regno-hint" class="regno-hint">{{ hint }}</mat-hint>
             }
           </mat-form-field>
+          @if (alumnus(); as found) {
+            <p class="alumni-line acva-para-1" data-testid="alumni-line" role="status">
+              @if (found.claimed) {
+                An account already exists for this registration number.
+                <a class="text-blue-400" routerLink="../login">Log in</a>, or use "Forgot your password?".
+              } @else {
+                We found you in your department's archive as an alumnus. Your account shows your
+                results from it.
+              }
+            </p>
+          }
         </div>
 
         <div class="input-style-1 acheva-input w-full">
@@ -95,9 +106,13 @@
         </div>
 
         <div class="input-style-1 acheva-input w-full">
-          <p class="acva-para-2 fw-400 label-text">School Email</p>
+          <p class="acva-para-2 fw-400 label-text">{{ alumnus() ? 'Email' : 'School Email' }}</p>
 
-          <mat-form-field [style.width.%]="100" appearance="outline">
+          <mat-form-field
+            [style.width.%]="100"
+            appearance="outline"
+            [subscriptSizing]="alumnus() ? 'dynamic' : 'fixed'"
+          >
             <span matPrefix mat-icon-button>
               <app-svg
                 svgWidth="1rem"
@@ -187,7 +202,10 @@
                 ></app-svg>
               </span>
 
-              <mat-select placeholder="Select your level" formControlName="level">
+              <mat-select placeholder="Select your level" formControlName="level" data-testid="level-select">
+                @if (alumnus()) {
+                  <mat-option [value]="ALUMNI">Alumni</mat-option>
+                }
                 @for (level of levelOptions(); track $index) {
                   <mat-option [value]="level.value">{{ level.label }}</mat-option>
                 }
@@ -248,7 +266,7 @@
       <app-button
         class="w-full max-w-96"
         label="Create Account"
-        [disabled]="form.invalid || !!regNoProblem()"
+        [disabled]="form.invalid || !!regNoProblem() || !!alumnus()?.claimed"
         [loading]="isLoading()"
         (clickEvent)="submitForm()"
       />

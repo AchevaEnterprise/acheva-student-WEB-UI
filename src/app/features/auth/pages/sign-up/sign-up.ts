@@ -112,6 +112,14 @@ export class SignUp implements OnInit, OnDestroy {
   ]);
   sessionOptions = signal<string[]>(this.utilsService.generateSchoolSessions());
 
+  /**
+   * The number is a former student's, from their department's approved old
+   * result sheets (2026-12-21). An alumnus has no level and no Course
+   * Advisor, so the form shows "Alumni" there, and signs them up as one.
+   */
+  readonly alumnus = signal<{ fullName: string; claimed: boolean } | null>(null);
+  readonly ALUMNI = 'ALUMNI';
+
   private readonly sub: Subscription = new Subscription();
 
   form: FormGroup = new FormGroup({
@@ -250,15 +258,22 @@ export class SignUp implements OnInit, OnDestroy {
         next: (resp) => {
           const studentInfo = resp.data;
           this.checkedRegNo.set({ value: String(regNo ?? ''), school, onRoll: !!studentInfo });
+          const isAlumnus = studentInfo?.kind === 'ALUMNUS';
+          this.alumnus.set(
+            isAlumnus
+              ? { fullName: studentInfo.fullName, claimed: studentInfo.claimed === true }
+              : null
+          );
           if (studentInfo) {
             const { fullName, admissionYear, level, faculty, department } = studentInfo;
 
             this.form.patchValue({
               fullname: fullName,
               admissionYear: admissionYear,
-              level: level,
-              faculty: faculty._id,
-              department: department._id,
+              // An alumnus has no level: the select shows "Alumni".
+              level: isAlumnus ? this.ALUMNI : level,
+              faculty: faculty?._id ?? '',
+              department: department?._id ?? '',
             });
 
             this.form.controls['fullname'].disable();
@@ -287,14 +302,18 @@ export class SignUp implements OnInit, OnDestroy {
       });
   }
 
-  compareFacultyFn(faculty1: IFaculty, faculty2: IFaculty) {
-    return faculty1 && faculty2 ? faculty1._id === faculty2._id : faculty1 === faculty2;
+  /**
+   * The options carry plain ids. Reading `._id` off two strings compared
+   * `undefined === undefined`, so every option matched and the first
+   * department in the faculty showed: a Physics student read "Mathematics
+   * Department" (found 2026-12-21).
+   */
+  compareFacultyFn(faculty1: IFaculty | string, faculty2: IFaculty | string) {
+    return idOf(faculty1) === idOf(faculty2);
   }
 
-  compareDepartmentFn(department1: IDepartment, department2: IDepartment) {
-    return department1 && department2
-      ? department1._id === department2._id
-      : department1 === department2;
+  compareDepartmentFn(department1: IDepartment | string, department2: IDepartment | string) {
+    return idOf(department1) === idOf(department2);
   }
 
   submitForm() {
@@ -327,6 +346,11 @@ export class SignUp implements OnInit, OnDestroy {
     if (password !== confirm_password) {
       this.toast.showNotification('warning', 'Password Mismatch', 'Passwords do not match', 5);
 
+      return;
+    }
+
+    if (this.alumnus()) {
+      this.submitAlumnus({ email, school, registrationNumber, password, confirm_password });
       return;
     }
 
@@ -378,7 +402,56 @@ export class SignUp implements OnInit, OnDestroy {
     );
   }
 
+  /** An alumnus gives only their email and password: the record holds the rest. */
+  private submitAlumnus(form: {
+    email: string;
+    school: string;
+    registrationNumber: string;
+    password: string;
+    confirm_password: string;
+  }): void {
+    this.isLoading.set(true);
+    this.sub.add(
+      this.authService
+        .signUpAlumnus({
+          registrationNumber: form.registrationNumber,
+          school: form.school,
+          email: form.email,
+          password: form.password,
+          confirmPassword: form.confirm_password,
+        })
+        .pipe(finalize(() => this.isLoading.set(false)))
+        .subscribe({
+          next: (res) => {
+            if (!res.status) return;
+            this.toast.showNotification(
+              'success',
+              'Account Created',
+              'Enter the code we sent to your email to finish.'
+            );
+            this.router.navigate(['/auth/confirm-email'], {
+              queryParams: { accountId: (res.data as { _id: string })._id, email: form.email },
+            });
+          },
+          error: (err: HttpErrorResponse) => {
+            if (err.status !== HttpStatusCode.Conflict) return;
+            this.toast.showNotification(
+              'error',
+              'Account Creation Failed',
+              err?.error?.message || 'Something went wrong'
+            );
+          },
+        })
+    );
+  }
+
   ngOnDestroy(): void {
     this.sub.unsubscribe();
   }
+}
+
+/** An option's id, whether the select holds the id or the whole unit. */
+function idOf(value: { _id: string } | string | null | undefined): string | null {
+  if (value == null || value === '') return null;
+  return typeof value === 'string' ? value : value._id;
 }
