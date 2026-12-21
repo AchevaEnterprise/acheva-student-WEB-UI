@@ -7,8 +7,16 @@ import { environment } from '../../../../environments/environment';
 import { IAPIResponse } from '../../../core/models/api-response.model';
 import { STORAGE_KEYS } from '../../../core/models/storage.model';
 import {
+  clearStorageKeepingDevice,
+  deviceKey,
+  IDeviceCodeRequired,
+  IDeviceCodeResent,
+  isDeviceCodeRequired,
+} from '../../../core/security/device-sign-in';
+import {
   IAccessRefreshToken,
   IAccount,
+  IAlumnusSignUp,
   IAuthProfile,
   ILogIn,
   IResetPassword,
@@ -60,24 +68,96 @@ export class AuthenticationService {
     }
   }
 
-  public signIn(payload: ILogIn): Observable<IAPIResponse<IAuthProfile>> {
+  /**
+   * Sign in. A browser this account has not remembered gets no session yet:
+   * the answer says a code went to their email (2026-12-20), and
+   * `verifyDeviceCode` finishes the sign-in.
+   */
+  public signIn(payload: ILogIn): Observable<IAPIResponse<IAuthProfile | IDeviceCodeRequired>> {
     return this.http
-      .post<IAPIResponse<IAuthProfile>>(`${this.authUrl}/students/signin`, payload)
+      .post<IAPIResponse<IAuthProfile | IDeviceCodeRequired>>(`${this.authUrl}/students/signin`, {
+        ...payload,
+        deviceKey: deviceKey(),
+      })
       .pipe(
         tap((resp) => {
-          const { accessToken, refreshToken, ...rest } = resp.data;
-
-          this.setToken(accessToken);
-          this.setRefreshToken(refreshToken);
-
-          this.activeAccount.set(rest);
-          localStorage.setItem(STORAGE_KEYS.ACTIVE_ACCOUNT, JSON.stringify(this.activeAccount()));
+          if (!isDeviceCodeRequired(resp.data)) this.adoptSession(resp.data);
         })
       );
   }
 
+  /** The code from the email: the session sign-in withheld (2026-12-20). */
+  public verifyDeviceCode(
+    challengeId: string,
+    code: string,
+    rememberDevice: boolean
+  ): Observable<IAPIResponse<IAuthProfile>> {
+    return this.http
+      .post<IAPIResponse<IAuthProfile>>(
+        `${this.authUrl}/device-code/verify`,
+        { challengeId, code, rememberDevice, deviceKey: deviceKey() },
+        { headers: { 'X-Silent-Error': 'true' } }
+      )
+      .pipe(tap((resp) => this.adoptSession(resp.data)));
+  }
+
+  /** A new code, at most once a minute. */
+  public resendDeviceCode(challengeId: string): Observable<IAPIResponse<IDeviceCodeResent>> {
+    return this.http.post<IAPIResponse<IDeviceCodeResent>>(
+      `${this.authUrl}/device-code/resend`,
+      { challengeId, deviceKey: deviceKey() },
+      { headers: { 'X-Silent-Error': 'true' } }
+    );
+  }
+
+  /** Store a session the server issued. */
+  private adoptSession(data: IAuthProfile): void {
+    const { accessToken, refreshToken, ...rest } = data;
+    this.setToken(accessToken);
+    this.setRefreshToken(refreshToken);
+    this.activeAccount.set(rest);
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_ACCOUNT, JSON.stringify(this.activeAccount()));
+  }
+
   public signUp(payload: ISignUp): Observable<IAPIResponse<unknown>> {
     return this.http.post<IAPIResponse<unknown>>(`${this.authUrl}/students/register`, payload);
+  }
+
+  /** An alumnus's sign-up (2026-12-21); the confirm page finishes it as a student's. */
+  public signUpAlumnus(payload: IAlumnusSignUp): Observable<IAPIResponse<unknown>> {
+    return this.http.post<IAPIResponse<unknown>>(`${this.authUrl}/alumni/register`, payload);
+  }
+
+  /**
+   * True for an alumnus's session (2026-12-21): read off the token itself,
+   * which the server signed, rather than the stored account.
+   */
+  get isAlumnus(): boolean {
+    const token = this.getToken;
+    if (!token) return false;
+    try {
+      return this.jwtHelper.decodeToken<{ accountType?: string }>(token)?.accountType === 'ALUMNUS';
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Where a signed-in person starts: the ID page while their ID is not
+   * confirmed (2026-12-21), else an alumnus's record or the dashboard.
+   */
+  homeRoute(): string {
+    if (this.activeAccount()?.identityRequired === true) return '/identity';
+    return this.isAlumnus ? '/alumni' : '/dashboard';
+  }
+
+  /** Record whether the account is still held for its ID, in memory and storage. */
+  setIdentityRequired(required: boolean, status: IAccount['identityStatus'] = null): void {
+    if (!this.activeAccount()) this.loadInitialSession();
+    const current = this.activeAccount();
+    if (!current) return;
+    this.activeAccount.set({ ...current, identityRequired: required, identityStatus: status });
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_ACCOUNT, JSON.stringify(this.activeAccount()));
   }
 
   /**
@@ -197,7 +277,8 @@ export class AuthenticationService {
   confirmCode(accountId: string, token: string): Observable<IAPIResponse<{ token: string }>> {
     return this.http.patch<IAPIResponse<{ token: string }>>(
       `${this.authUrl}/verify-email/${accountId}`,
-      { token }
+      // The browser that proves the mailbox is remembered (2026-12-20).
+      { token, deviceKey: deviceKey() }
     );
   }
 
@@ -214,6 +295,8 @@ export class AuthenticationService {
     return this.http.patch<IAPIResponse<unknown>>(`${this.authUrl}/reset-password`, {
       ...payload,
       requestId,
+      // A reset forgets every device but this one (2026-12-20).
+      deviceKey: deviceKey(),
     });
   }
 
@@ -236,7 +319,8 @@ export class AuthenticationService {
     const refreshToken = this.getRefreshToken;
     const token = this.getToken;
 
-    localStorage.clear();
+    // The browser's device key stays: signing out does not forget the device.
+    clearStorageKeepingDevice();
     this.router.navigate(['auth']);
 
     if (!token) return;
