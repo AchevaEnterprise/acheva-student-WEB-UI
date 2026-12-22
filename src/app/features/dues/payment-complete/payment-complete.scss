@@ -3,7 +3,7 @@
    projects into it. Brand blue only, nothing heavier than 500. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ink: #10243a;
 
 :host {
@@ -46,7 +46,7 @@ $ink: #10243a;
   width: 40px;
   height: 40px;
   margin-bottom: 8px;
-  border: 3px solid rgb(119 187 255 / 30%);
+  border: 3px solid color-mix(in srgb, var(--brand-secondary) 30%, transparent);
   border-top-color: $brand;
   border-radius: 50%;
   animation: spin 900ms linear infinite;
@@ -102,17 +102,17 @@ $ink: #10243a;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #1a84ee;
+  background: color-mix(in srgb, var(--brand-primary) 90%, #000);
 }
 
 .btn--ghost {
-  border-color: #c7dcf5;
+  border-color: color-mix(in srgb, var(--brand-primary) 23%, #fff);
   background: #fff;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .btn--ghost:hover {
-  background: #f2f8ff;
+  background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
 }
 
 .btn--link {

@@ -2,14 +2,17 @@
   <app-auth-banner
     class="banner-section"
     title="One Last Step"
-    description="Your academic record prints these details at the top of every page.
-    Fill them in once and the rest of Acheva is yours."
+    [description]="'Your academic record prints these details at the top of every page. Fill them in once and the rest of ' + brand.name() + ' is yours.'"
   />
 
   <form [formGroup]="form" class="details-wrapper" (ngSubmit)="save()">
     <div class="acheva-logo-container logo-md">
-      <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'3rem'"></app-svg>
-      <app-svg class="company-logo-name" src="icons/logos/company-name-logo.svg"></app-svg>
+      @if (brand.isDefault()) {
+        <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'3rem'"></app-svg>
+        <app-svg class="company-logo-name" src="icons/logos/company-name-logo.svg"></app-svg>
+      } @else {
+        <app-brand-logo />
+      }
     </div>
 
     <header class="details-header text-center">
@@ -168,7 +171,7 @@
                 </p>
                 <p class="acva-caption text-neutral-500 m-0">
                   Recorded. School fees differ by option, so to change it, message
-                  Acheva from the Support page.
+                  {{ brand.name() }} from the Support page.
                 </p>
               } @else {
                 <mat-form-field appearance="outline">

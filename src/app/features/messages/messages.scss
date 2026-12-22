@@ -4,7 +4,7 @@
    products. Outgoing bubbles are brand blue, never green. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ground: #f7f9fb;
 
 :host {
@@ -86,7 +86,7 @@ $ground: #f7f9fb;
   border: 1px solid $brand;
   border-radius: 999px;
   background: #fff;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   cursor: pointer;
   font-family: inherit;
 }
@@ -106,7 +106,7 @@ $ground: #f7f9fb;
 }
 
 .advisor-btn:hover:not(:disabled) {
-  background: #f2f8ff;
+  background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
 }
 
 .threads {
@@ -132,7 +132,7 @@ $ground: #f7f9fb;
 }
 
 .thread--active {
-  background: #eaf4ff;
+  background: color-mix(in srgb, var(--brand-secondary) 15.5%, #fff);
 }
 
 .thread:focus-visible {
@@ -179,7 +179,7 @@ $ground: #f7f9fb;
 }
 
 .thread__tag {
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   margin-right: 4px;
 }
 
@@ -190,8 +190,8 @@ $ground: #f7f9fb;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #dbeafe;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-primary) 17.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
   font-size: 0.8rem;
 }
 

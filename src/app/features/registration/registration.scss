@@ -57,7 +57,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-left: 3px solid #2793ff;
+  border-left: 3px solid var(--brand-primary);
 }
 
 .sreg-actions {
@@ -74,8 +74,8 @@
   font-weight: 500;
 
   &[data-status='ACTIVE'] {
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &[data-status='PENDING_CA_APPROVAL'],
@@ -91,8 +91,8 @@
   font-size: 0.85rem;
 
   &--open {
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &--closed {
@@ -108,7 +108,7 @@
 
 .sreg-inline-link {
   margin-left: 4px;
-  color: #2793ff;
+  color: var(--brand-primary);
 }
 
 .sreg-table-wrap {
@@ -151,14 +151,14 @@
   letter-spacing: 0.04em;
 
   &--compulsory {
-    background: #e8f3ff;
-    color: #134980;
+    background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+    color: color-mix(in srgb, var(--brand-primary) 50%, #000);
   }
 
   &--elective {
     background: #fff;
-    border: 1px solid #7bf;
-    color: #2793ff;
+    border: 1px solid var(--brand-secondary);
+    color: var(--brand-primary);
   }
 
   &--siwes {
@@ -201,8 +201,8 @@
   min-height: 40px;
   padding: 8px 18px;
   border-radius: 8px;
-  border: 1px solid #2793ff;
-  background: #2793ff;
+  border: 1px solid var(--brand-primary);
+  background: var(--brand-primary);
   color: #fff;
   font: inherit;
   font-size: 0.875rem;
@@ -223,7 +223,7 @@
 
   &--ghost {
     background: #fff;
-    color: #2793ff;
+    color: var(--brand-primary);
   }
 }
 

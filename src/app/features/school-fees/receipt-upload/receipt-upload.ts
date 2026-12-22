@@ -24,6 +24,7 @@ import {
 import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { ISchoolFeeReceipt, ISchoolFeesPage } from '../models/school-fees.model';
 import { SchoolFeesService } from '../services/school-fees.service';
+import { BrandService } from '../../../core/brand/brand.service';
 
 type ReceiptField = 'schoolFeeReceipt' | 'remitaReceipt';
 
@@ -56,6 +57,7 @@ interface IChosenFile {
   styleUrl: './receipt-upload.scss',
 })
 export class ReceiptUpload implements OnInit, OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly api = inject(SchoolFeesService);
   private readonly toast = inject(ToastService);
   private readonly holds = inject(PaymentHoldsService);
@@ -87,7 +89,7 @@ export class ReceiptUpload implements OnInit, OnDestroy {
       { label: 'Paid for', value: `School fees ${receipt.session}` },
       { label: 'Paid', value: 'At the bank or on Remita' },
       { label: 'RRR', value: groupRrr(receipt.rrr), copyable: true },
-      { label: 'Status', value: 'Counted — being checked by Acheva' },
+      { label: 'Status', value: `Counted — being checked by ${this.brand.name()}` },
     ];
   });
 

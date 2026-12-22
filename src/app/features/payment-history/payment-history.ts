@@ -21,6 +21,7 @@ import { Skeleton } from '../../shared/skeleton/skeleton';
 import { ReceiptExportService } from './export/receipt-export.service';
 import { IPaymentReceipt, IPaymentRow, PaymentStatus } from './models/payment.model';
 import { PaymentsService } from './services/payments.service';
+import { BrandService } from '../../core/brand/brand.service';
 
 /**
  * Payments, and the receipt for each one.
@@ -55,6 +56,7 @@ import { PaymentsService } from './services/payments.service';
   styleUrl: './payment-history.scss',
 })
 export class PaymentHistory implements OnInit, OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly api = inject(PaymentsService);
   private readonly exporter = inject(ReceiptExportService);
   private readonly sanitizer = inject(DomSanitizer);

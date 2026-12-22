@@ -33,6 +33,8 @@ import { Skeleton } from '../../shared/skeleton/skeleton';
 import { Svg } from '../../shared/svg/svg';
 import { AuthBanner } from '../auth/components/auth-banner/auth-banner';
 import { AuthenticationService } from '../auth/services/auth.service';
+import { BrandService } from '../../core/brand/brand.service';
+import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 
 type NationalityChoice = 'NIGERIAN' | 'OTHER';
 
@@ -48,6 +50,7 @@ const MIN_AGE_YEARS = 12;
   selector: 'app-student-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BrandLogo,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
@@ -61,6 +64,7 @@ const MIN_AGE_YEARS = 12;
   styleUrl: './student-details.scss',
 })
 export class StudentDetails implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly students = inject(StudentService);
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);

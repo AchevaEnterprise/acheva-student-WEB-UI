@@ -22,6 +22,7 @@ import { grossUpForPaystack } from './paystack-charge';
 import { SchoolFeesService } from './services/school-fees.service';
 import { deadlinePassed } from '../../core/utility/deadline';
 import { ResultsAccessService } from '../../core/services/results-access';
+import { BrandService } from '../../core/brand/brand.service';
 
 /** The least share of the fee one payment may be — the server's rule too. */
 const MIN_PAYMENT_PERCENT = 30;
@@ -54,6 +55,7 @@ interface IPaymentRow {
   styleUrls: ['../dues/dues.scss', './school-fees.scss'],
 })
 export class SchoolFees implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly api = inject(SchoolFeesService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);

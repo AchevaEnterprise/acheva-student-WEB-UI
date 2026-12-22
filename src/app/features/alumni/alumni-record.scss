@@ -46,7 +46,7 @@
 }
 
 .record__cgpa {
-  color: #2793ff;
+  color: var(--brand-primary);
   font-weight: 500;
 }
 
@@ -66,7 +66,7 @@
 }
 
 .record__semester-title {
-  color: #2793ff;
+  color: var(--brand-primary);
   margin-bottom: 8px;
 }
 
@@ -83,7 +83,7 @@
     color: #6b7280;
     font-weight: 400;
     padding: 8px 12px;
-    background: #f5f9ff;
+    background: color-mix(in srgb, var(--brand-primary) 4.5%, #fff);
   }
 
   td {
@@ -108,7 +108,7 @@
   }
 
   .fail {
-    color: #2793ff;
+    color: var(--brand-primary);
     font-weight: 500;
   }
 }
@@ -139,8 +139,8 @@
 }
 
 .record__retry {
-  border: 1px solid #2793ff;
-  color: #2793ff;
+  border: 1px solid var(--brand-primary);
+  color: var(--brand-primary);
   background: #fff;
   border-radius: 8px;
   padding: 6px 12px;

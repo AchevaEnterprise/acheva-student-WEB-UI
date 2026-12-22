@@ -9,9 +9,13 @@
   <form [formGroup]="form" class="login-wrapper md:w-full">
     <!-- md-screen -->
     <div class="acheva-logo-container logo-md">
-      <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'3rem'"></app-svg>
+      @if (brand.isDefault()) {
+        <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'3rem'"></app-svg>
 
-      <app-svg class="company-logo-name" src="icons/logos/company-name-logo.svg"></app-svg>
+        <app-svg class="company-logo-name" src="icons/logos/company-name-logo.svg"></app-svg>
+      } @else {
+        <app-brand-logo />
+      }
     </div>
 
     @if (codeStep(); as held) {
@@ -102,5 +106,6 @@
         </p>
       </div>
     }
+    <app-brand-footer />
   </form>
 </div>

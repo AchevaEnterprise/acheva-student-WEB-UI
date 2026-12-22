@@ -15,6 +15,8 @@ import { PaymentHoldsService } from '../../core/services/payment-holds';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { Svg } from '../../shared/svg/svg';
 import { AuthenticationService } from '../auth/services/auth.service';
+import { BrandService } from '../../core/brand/brand.service';
+import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 
 const MONTHS = [
   'January',
@@ -44,11 +46,12 @@ const MONTHS = [
   selector: 'app-payment-required',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Skeleton, Svg],
+  imports: [BrandLogo, RouterLink, Skeleton, Svg],
   templateUrl: './payment-required.html',
   styleUrl: './payment-required.scss',
 })
 export class PaymentRequired implements OnInit {
+  protected readonly brand = inject(BrandService);
   private readonly holdsApi = inject(PaymentHoldsService);
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);

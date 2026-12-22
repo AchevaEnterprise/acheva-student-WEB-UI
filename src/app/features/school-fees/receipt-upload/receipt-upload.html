@@ -6,10 +6,12 @@
       title="Receipt uploaded"
       [lead]="
         money(receipt.amount) +
-        ' now counts toward your school fees. Acheva will check your receipts against Remita and tell you if anything is wrong.'
+        ' now counts toward your school fees. ' +
+        brand.name() +
+        ' will check your receipts against Remita and tell you if anything is wrong.'
       "
       [amountKobo]="receipt.amount"
-      amountNote="Counted now · being checked by Acheva"
+      [amountNote]="'Counted now · being checked by ' + brand.name()"
       [details]="successDetails()"
       [standing]="successStanding()"
       [unlocks]="successUnlocks()"

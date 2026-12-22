@@ -1,7 +1,11 @@
 <main class="idc">
   <div class="idc__logo">
-    <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'2.5rem'"></app-svg>
-    <app-svg class="idc__name" src="icons/logos/company-name-logo.svg"></app-svg>
+    @if (brand.isDefault()) {
+      <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'2.5rem'"></app-svg>
+      <app-svg class="idc__name" src="icons/logos/company-name-logo.svg"></app-svg>
+    } @else {
+      <app-brand-logo />
+    }
   </div>
 
   <section class="idc__card" aria-labelledby="idc-title" data-testid="identity-page">
@@ -38,10 +42,10 @@
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2.5" /></svg>
         </span>
         <h1 id="idc-title" class="acva-heading-5 fw-500 m-0" data-testid="identity-review">
-          Acheva is checking your ID
+          {{ brand.name() }} is checking your ID
         </h1>
         <p class="idc__lead acva-para-1 m-0">
-          A person at Acheva will look at the photo you sent and approve it or tell you what to change.
+          A person will look at the photo you sent and approve it or tell you what to change.
           We'll email you at {{ email() }} when it's done. You can close this page.
         </p>
         <div class="idc__foot acva-caption">
@@ -65,7 +69,7 @@
 
         @if (state()?.rejectedReason) {
           <div class="idc__note" role="status" data-testid="identity-rejected">
-            <span class="acva-para-1 fw-500">Acheva couldn't confirm your last ID</span>
+            <span class="acva-para-1 fw-500">{{ brand.name() }} couldn't confirm your last ID</span>
             <span class="acva-para-1">{{ state()?.rejectedReason }}</span>
           </div>
         }
@@ -142,13 +146,13 @@
             [disabled]="asking()"
             (click)="askForReview()"
           >
-            Ask Acheva to check my last photo instead
+            Ask a person to check my last photo instead
           </button>
         }
 
         <p class="idc__privacy acva-caption m-0">
-          Your photo is read on Acheva's own servers. We keep only whether it matched, never the
-          text on your ID. A photo we couldn't confirm is kept for Acheva to check, then deleted.
+          Your photo is read on our own servers. We keep only whether it matched, never the
+          text on your ID. A photo we couldn't confirm is kept for a person to check, then deleted.
         </p>
 
         <div class="idc__foot acva-caption">

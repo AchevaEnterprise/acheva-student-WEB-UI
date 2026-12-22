@@ -26,6 +26,7 @@
  */
 import { formatNaira } from '../../../core/naira';
 import { IPaymentReceipt } from '../models/payment.model';
+import { brandHex, brandNow, poweredBy } from '../../../core/brand/brand-now';
 
 /**
  * Structural, not pdfmake's own type: the library loads lazily and its types
@@ -36,8 +37,11 @@ export interface ReceiptDocument {
   [key: string]: unknown;
 }
 
-/** Brand blue. The single accent — everything else is black on white. */
-const ACCENT = '#2793FF';
+/**
+ * The brand colour (Acheva's blue, or a partner's: white-label §3). The
+ * single accent — everything else is black on white.
+ */
+const accent = (): string => brandHex('primary');
 const RULE = '#D8DEE6';
 const MUTED = '#5B6472';
 
@@ -108,10 +112,14 @@ export function buildReceiptPdf(
   };
 }
 
-/** `Acheva_Receipt_TXN123_Departmental-Dues` — no extension. */
+/**
+ * `Acheva_Receipt_TXN123_Departmental-Dues` — no extension. On a partner's
+ * address the partner's short name leads it.
+ */
 export function receiptFileName(receipt: IPaymentReceipt): string {
   const item = (receipt.item.name || 'Payment').replace(/[^\w]+/g, '-');
-  return `Acheva_Receipt_${receipt.reference}_${item}`.replace(/-+$/, '');
+  const brand = brandNow().shortName.replace(/[^A-Za-z0-9]+/g, '') || 'Payment';
+  return `${brand}_Receipt_${receipt.reference}_${item}`.replace(/-+$/, '');
 }
 
 /* ------------------------------------------------------------------ */
@@ -150,7 +158,7 @@ function masthead(receipt: IPaymentReceipt, institution?: string): Record<string
           },
         ],
       },
-      { canvas: [rule(499, ACCENT, 2)], margin: [0, 12, 0, 0] },
+      { canvas: [rule(499, accent(), 2)], margin: [0, 12, 0, 0] },
     ],
   };
 }
@@ -360,11 +368,16 @@ function disclaimer(receipt: IPaymentReceipt, institution?: string): string {
   const owner = receipt.department.name ?? 'the department';
   const where = institution ? `, ${institution}` : '';
 
+  const brand = brandNow();
+  // A partner's portal says whose it is; the money still moves through
+  // Acheva's payment account until partners have their own (white-label §8),
+  // so it does not claim the partner received it.
+  const received = brand.default ? 'a payment received by Acheva' : 'the payment';
   return (
-    `Collected through Acheva on behalf of ${owner}${where}. This confirms ` +
-    `a payment received by Acheva and is not a receipt of the Bursary. ` +
+    `Collected through ${brand.name} on behalf of ${owner}${where}. This confirms ` +
+    `${received} and is not a receipt of the Bursary. ` +
     `Quote reference ${receipt.reference} in any query. ` +
-    `Computer-generated — no signature is required.`
+    `Computer-generated — no signature is required${poweredBy()}.`
   );
 }
 

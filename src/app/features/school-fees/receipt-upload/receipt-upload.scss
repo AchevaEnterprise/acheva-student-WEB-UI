@@ -1,9 +1,9 @@
-/* Uploading a school-fees receipt. Brand blue and its #77BBFF tint only;
+/* Uploading a school-fees receipt. Brand blue and its var(--brand-secondary) tint only;
    nothing heavier than 500. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
-$tint: rgb(119 187 255 / 18%);
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
 $ink: #10243a;
 
 :host {
@@ -76,9 +76,9 @@ $ink: #10243a;
   justify-content: center;
   min-height: 120px;
   padding: 16px;
-  border: 1px dashed #7bf;
+  border: 1px dashed var(--brand-secondary);
   border-radius: 12px;
-  background: #f8fbff;
+  background: color-mix(in srgb, var(--brand-secondary) 5.5%, #fff);
   color: $brand;
   cursor: pointer;
   text-align: center;
@@ -172,7 +172,7 @@ $ink: #10243a;
 .field__money:focus-within {
   outline: none;
   border-color: $brand;
-  box-shadow: 0 0 0 3px rgb(39 147 255 / 15%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 15%, transparent);
 }
 
 .declare {
@@ -216,15 +216,15 @@ $ink: #10243a;
   }
 
   &:hover:not(:disabled) {
-    background: #1d7fe0;
+    background: color-mix(in srgb, var(--brand-primary) 86%, #000);
   }
 }
 
 .link-btn {
   padding: 6px 12px;
-  border: 1px solid #2793ff;
+  border: 1px solid var(--brand-primary);
   background: #fff;
-  color: #2793ff;
+  color: var(--brand-primary);
   text-decoration: none;
   cursor: pointer;
   border-radius: 8px;

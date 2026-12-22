@@ -23,10 +23,15 @@ import {
   DeviceCodeStepComponent,
   IDeviceCodeEntry,
 } from '../../components/device-code-step/device-code-step.component';
+import { BrandService } from '../../../../core/brand/brand.service';
+import { BrandLogo } from '../../../../shared/brand-logo/brand-logo';
+import { BrandFooter } from '../../../../shared/brand-footer/brand-footer';
 
 @Component({
   selector: 'app-login',
   imports: [
+    BrandFooter,
+    BrandLogo,
     CommonModule,
     RouterLink,
     ReactiveFormsModule,
@@ -45,6 +50,7 @@ import {
   styleUrl: './login.scss',
 })
 export class Login implements OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly authService = inject(AuthenticationService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);

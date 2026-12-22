@@ -59,8 +59,8 @@ import { DevicesCardComponent } from '../settings/component/devices-card/devices
       color: #6b7280;
     }
     .outline {
-      border: 1px solid #2793ff;
-      color: #2793ff;
+      border: 1px solid var(--brand-primary);
+      color: var(--brand-primary);
       background: #fff;
       border-radius: 8px;
       padding: 8px 14px;

@@ -9,14 +9,25 @@ import { AuthenticationService } from '../../features/auth/services/auth.service
 import { PaymentHoldsService } from '../../core/services/payment-holds';
 import { FeaturesService } from '../../core/features/features.service';
 import { Svg } from '../../shared/svg/svg';
+import { BrandService } from '../../core/brand/brand.service';
+import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 
 @Component({
   selector: 'app-side-bar',
-  imports: [Svg, RouterLink, RouterLinkActive, MatDividerModule, MatMenuModule, MatDividerModule],
+  imports: [
+    BrandLogo,
+    Svg,
+    RouterLink,
+    RouterLinkActive,
+    MatDividerModule,
+    MatMenuModule,
+    MatDividerModule,
+  ],
   templateUrl: './side-bar.html',
   styleUrl: './side-bar.scss',
 })
 export class SideBar {
+  protected readonly brand = inject(BrandService);
   private readonly authService = inject(AuthenticationService);
   private readonly router = inject(Router);
 

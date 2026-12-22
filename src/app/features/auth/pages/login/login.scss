@@ -99,9 +99,9 @@
     gap: 0.5rem;
     padding: 0.25rem 1rem 0.25rem 0.75rem;
     border-radius: 999px;
-    background: rgb(119 187 255 / 16%);
-    color: #2793ff;
-    border: 1px solid #7bf;
+    background: color-mix(in srgb, var(--brand-secondary) 16%, transparent);
+    color: var(--brand-primary);
+    border: 1px solid var(--brand-secondary);
 
     mat-icon {
       width: 1.125rem;

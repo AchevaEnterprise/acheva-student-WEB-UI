@@ -100,7 +100,7 @@
       @if (!isSettled() && next(); as next) {
         @if (!payable()) {
           <p class="pay__rule acva-caption">
-            The university cannot receive school fees through Acheva yet. Please check back soon.
+            The university cannot receive school fees through {{ brand.name() }} yet. Please check back soon.
           </p>
         } @else {
           <div class="pay">
@@ -315,7 +315,7 @@
       <div class="panel__head">
         <p class="acva-para-2 fw-500 m-0">Your receipts</p>
         <p class="acva-caption text-neutral-500 m-0">
-          Payments made outside Acheva. A receipt that is not accepted stops counting.
+          Payments made outside {{ brand.name() }}. A receipt that is not accepted stops counting.
         </p>
       </div>
       <ul class="receipts">
