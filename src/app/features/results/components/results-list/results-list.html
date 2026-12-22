@@ -76,5 +76,7 @@
     }
   </div>
 
-  <app-transcript-download />
+  @if (transcriptsOn()) {
+    <app-transcript-download />
+  }
 </div>

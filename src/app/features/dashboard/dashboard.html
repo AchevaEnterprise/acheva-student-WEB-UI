@@ -27,7 +27,7 @@
     </section>
   }
 
-  @if (duesOutstanding()) {
+  @if (duesOn() && duesOutstanding()) {
     <!-- Owed, not wrong: a brand-tinted card rather than red text. -->
     <section class="dash__owed">
       <div class="min-w-0">
@@ -53,7 +53,7 @@
         </div>
       }
     } @else {
-      @for (data of analtyics(); track $index) {
+      @for (data of cards(); track data.label) {
         <app-analytics-card [analtyics]="data" />
       }
     }

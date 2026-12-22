@@ -1,11 +1,13 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpStatusCode } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, Subject, switchMap, take, throwError } from 'rxjs';
+import { catchError, NEVER, Subject, switchMap, take, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { AuthenticationService } from '../../features/auth/services/auth.service';
 import { PaymentHoldsService } from '../services/payment-holds';
 import { ResultsAccessService } from '../services/results-access';
 import { ToastService } from '../utility/toast.service';
+import { FeaturesService } from '../features/features.service';
+import { openPageFeatures } from '../features/page-feature';
 
 let refreshInProgress = false;
 let refreshSubject = new Subject<string>();
@@ -18,12 +20,22 @@ const refreshCooldownMs = 30000; // 30 seconds
 const isAuthStep = (url: string): boolean =>
   /\/auth\/[^?]*(refresh-token|signin|login|device-code\/)/.test(url);
 
+/**
+ * A 401 that ends the session for good (white-label §7): the university was
+ * closed, or the kind of account (alumni) switched off there. Renewing could
+ * only be refused again, so the student is signed out and reads why.
+ */
+const FINAL_SESSION_CODES: ReadonlySet<string> = new Set(['UNIVERSITY_CLOSED', 'FEATURE_OFF']);
+let lastFinalSignOut = 0;
+let lastFeatureOff = 0;
+
 export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthenticationService);
   const toast = inject(ToastService);
   const router = inject(Router);
   const holds = inject(PaymentHoldsService);
   const resultsAccess = inject(ResultsAccessService);
+  const features = inject(FeaturesService);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -33,6 +45,23 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       // had ended (a removed device, 2026-12-20, or a deactivated account)
       // was never signed out: the page just stopped loading.
       if (error.status === HttpStatusCode.Unauthorized && isAuthStep(req.url)) {
+        return throwError(() => error);
+      }
+
+      if (
+        error.status === HttpStatusCode.Unauthorized &&
+        FINAL_SESSION_CODES.has(error.error?.code)
+      ) {
+        const now = Date.now();
+        if (now - lastFinalSignOut > 5000) {
+          lastFinalSignOut = now;
+          authService.logOut();
+          toast.showNotification(
+            'warning',
+            'Signed out',
+            error.error?.message || 'Your session has ended. Please sign in again.'
+          );
+        }
         return throwError(() => error);
       }
 
@@ -99,7 +128,15 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
             lastRefreshFailure = Date.now();
 
             authService.logOut();
-            toast.showNotification('warning', 'Session Expired', 'Please sign in again.');
+            // A renewal refused for good says why (a closed university).
+            const final = FINAL_SESSION_CODES.has(refreshError?.error?.code);
+            toast.showNotification(
+              'warning',
+              final ? 'Signed out' : 'Session Expired',
+              final
+                ? refreshError.error?.message || 'Your session has ended.'
+                : 'Please sign in again.'
+            );
             return throwError(() => refreshError);
           })
         );
@@ -108,7 +145,36 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
       // Requests tagged with X-Silent-Error skip all toasts — matches the staff
       // portal's convention. Used by logout, where the user is already signed
       // out locally and has nothing to act on.
-      if (req.headers.has('X-Silent-Error')) {
+      const silent = req.headers.has('X-Silent-Error');
+
+      // A feature the university has switched off (white-label §7): the menu
+      // learns at once. A page of that feature cannot work, so it is left
+      // for the dashboard and the student reads why; an action they took
+      // says why too. A refused READ from anywhere else (a card on the
+      // dashboard) stays quiet: nobody asked for it.
+      //
+      // The page being left hears nothing more (NEVER), or its own "could
+      // not load" toast would replace the reason. The reason goes up a task
+      // later, so it also outlasts the failure toast of an action on a page
+      // that stays. (The staff portal's interceptor does the same.)
+      if (error.status === HttpStatusCode.Forbidden && error.error?.code === 'FEATURE_OFF') {
+        features.refresh().subscribe();
+        const onItsPage = openPageFeatures(router).has(error.error?.feature);
+        const isRead = req.method === 'GET' || req.method === 'HEAD';
+        const now = Date.now();
+        if ((onItsPage || (!silent && !isRead)) && now - lastFeatureOff > 3000) {
+          lastFeatureOff = now;
+          const message = error.error?.message || 'This is not available at your university.';
+          setTimeout(() => toast.showNotification('warning', 'Not available', message));
+        }
+        if (onItsPage) {
+          void router.navigateByUrl(authService.homeRoute());
+          return NEVER;
+        }
+        return throwError(() => error);
+      }
+
+      if (silent) {
         return throwError(() => error);
       }
 

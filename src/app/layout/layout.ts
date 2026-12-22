@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -11,6 +11,7 @@ import { AuthenticationService } from '../features/auth/services/auth.service';
 import { MessagingService } from '../features/messages/services/messaging.service';
 import { AccountStatusBanner } from '../shared/account-status-banner/account-status-banner';
 import { ViewportService } from '../core/services/viewport';
+import { FeaturesService } from '../core/features/features.service';
 import { BottomNav } from './bottom-nav/bottom-nav';
 import { SideBar } from './side-bar/side-bar';
 import { ToolBar } from './tool-bar/tool-bar';
@@ -29,6 +30,7 @@ export class Layout {
   private readonly messaging = inject(MessagingService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly features = inject(FeaturesService);
 
   /** Set by `account:changed`, so the move is announced once it has loaded. */
   private announceNextMove = false;
@@ -57,6 +59,32 @@ export class Layout {
     this.destroyRef.onDestroy(() => this.messaging.stop());
 
     this.followPlacement();
+    this.followFeatures();
+  }
+
+  /**
+   * Keep what the university has switched on (white-label §7) current for
+   * the menu, the tabs and the page guards: asked once per account, and
+   * again on a page change once the answer is a minute old, so a switch
+   * Acheva or the partner turns off reaches an open portal soon.
+   */
+  private followFeatures(): void {
+    let accountId: string | undefined;
+    effect(() => {
+      const id = this.authService.activeAccount()?.id;
+      untracked(() => {
+        if (id === accountId) return;
+        accountId = id;
+        this.features.forget();
+        if (id) this.features.refresh().subscribe();
+      });
+    });
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.features.refreshIfStale());
   }
 
   /**

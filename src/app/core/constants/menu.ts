@@ -21,6 +21,7 @@ export const MENU: IMenu[] = [
     inactive_icon: 'icons/menu/courses-inactive.svg',
     route: 'registration',
     isActive: true,
+    feature: 'registration',
   },
   {
     label: 'Messages',
@@ -28,6 +29,7 @@ export const MENU: IMenu[] = [
     inactive_icon: 'icons/menu/messages-inactive.svg',
     route: 'messages',
     isActive: true,
+    feature: 'messaging',
   },
   {
     label: 'School Fees',
@@ -35,6 +37,7 @@ export const MENU: IMenu[] = [
     inactive_icon: 'icons/menu/payment-history-inactive.svg',
     route: 'school-fees',
     isActive: true,
+    feature: 'school-fees',
   },
   {
     label: 'Departmental Dues',
@@ -42,6 +45,7 @@ export const MENU: IMenu[] = [
     inactive_icon: 'icons/menu/dues-management-inactive.svg',
     route: 'dues',
     isActive: true,
+    feature: 'dues',
   },
   {
     label: 'Payment History',

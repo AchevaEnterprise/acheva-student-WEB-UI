@@ -11,6 +11,8 @@ import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { PaymentHoldsService } from '../../core/services/payment-holds';
+import { FeaturesService } from '../../core/features/features.service';
+import { FeatureKey } from '../../core/features/feature-catalogue';
 import { MessagingService } from '../../features/messages/services/messaging.service';
 import { MoreSheet } from '../more-sheet/more-sheet';
 
@@ -20,7 +22,20 @@ interface ITab {
   readonly route: string;
   /** The routes this tab stands for — Payments covers all three pay pages. */
   readonly match: readonly string[];
+  /** The university switch it belongs to (white-label §7). */
+  readonly feature?: FeatureKey;
 }
+
+/**
+ * Where Payments goes: School Fees, or Departmental Dues where the
+ * university does not charge school fees through Acheva, or Payment
+ * History, which always stays (old payments keep their receipts).
+ */
+const PAYMENT_PAGES: readonly { readonly route: string; readonly feature?: FeatureKey }[] = [
+  { route: '/school-fees', feature: 'school-fees' },
+  { route: '/dues', feature: 'dues' },
+  { route: '/payment-history' },
+];
 
 /** The four places a student goes most; everything else is under More. */
 const TABS: readonly ITab[] = [
@@ -47,6 +62,7 @@ const TABS: readonly ITab[] = [
     icon: 'icons/menu/messages-inactive.svg',
     route: '/messages',
     match: ['/messages'],
+    feature: 'messaging',
   },
 ];
 
@@ -115,18 +131,28 @@ export class BottomNav {
   private readonly router = inject(Router);
   private readonly sheet = inject(MatBottomSheet);
   private readonly holds = inject(PaymentHoldsService);
+  private readonly features = inject(FeaturesService);
   readonly messaging = inject(MessagingService);
 
   private readonly url = signal(this.router.url);
 
-  /** While a payment deadline has the portal locked, only the pay tab stays. */
-  readonly tabs = computed(() =>
-    this.holds.locked()
-      ? TABS.filter((tab) =>
+  /**
+   * The tabs the university has switched on (white-label §7), Payments
+   * opening the first pay page it has. While a payment deadline has the
+   * portal locked, only the pay tab stays.
+   */
+  readonly tabs = computed(() => {
+    const payments =
+      PAYMENT_PAGES.find((page) => this.features.allows(page.feature))?.route ?? '/payment-history';
+    const on = TABS.filter((tab) => this.features.allows(tab.feature)).map((tab) =>
+      tab.label === 'Payments' ? { ...tab, route: payments } : tab
+    );
+    return this.holds.locked()
+      ? on.filter((tab) =>
           tab.match.some((route) => this.holds.openRoutes().includes(route.slice(1)))
         )
-      : TABS
-  );
+      : on;
+  });
 
   readonly moreOn = computed(() => MORE_ROUTES.some((route) => this.url().startsWith(route)));
 

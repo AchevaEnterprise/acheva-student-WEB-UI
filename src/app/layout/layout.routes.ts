@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { Layout } from './layout';
 import { paymentHoldGuard } from '../core/guards/payment-hold.guard';
 import { resultsAccessGuard } from '../core/guards/results-access.guard';
+import { featureGuard } from '../core/guards/feature.guard';
 
 export const routes: Routes = [
   {
@@ -39,8 +40,10 @@ export const routes: Routes = [
       },
       {
         path: 'registration',
+        canActivate: [featureGuard],
         data: {
           title: 'Course Registration',
+          feature: 'registration',
         },
         loadComponent: () =>
           import('../features/registration/registration').then((m) => m.Registration),
@@ -52,8 +55,10 @@ export const routes: Routes = [
          * ordinary student should never meet this screen.
          */
         path: 'registration/extra-year',
+        canActivate: [featureGuard],
         data: {
           title: 'Extra Year',
+          feature: 'registration',
         },
         loadComponent: () =>
           import('../features/registration/extra-year/extra-year').then((m) => m.ExtraYear),
@@ -61,8 +66,10 @@ export const routes: Routes = [
       {
         // A payment made at the bank, on Remita or by a parent (2026-11-10).
         path: 'school-fees/receipt',
+        canActivate: [featureGuard],
         data: {
           title: 'Upload a Receipt',
+          feature: 'school-fees',
         },
         loadComponent: () =>
           import('../features/school-fees/receipt-upload/receipt-upload').then(
@@ -71,16 +78,20 @@ export const routes: Routes = [
       },
       {
         path: 'school-fees',
+        canActivate: [featureGuard],
         data: {
           title: 'School Fees',
+          feature: 'school-fees',
         },
         loadComponent: () =>
           import('../features/school-fees/school-fees').then((m) => m.SchoolFees),
       },
       {
         path: 'dues',
+        canActivate: [featureGuard],
         data: {
           title: 'Departmental Dues',
+          feature: 'dues',
         },
         loadComponent: () => import('../features/dues/dues').then((m) => m.Dues),
       },
@@ -111,8 +122,10 @@ export const routes: Routes = [
       // not in the menu. A deep link now falls through to the dashboard.
       {
         path: 'messages',
+        canActivate: [featureGuard],
         data: {
           title: 'Messages',
+          feature: 'messaging',
           // A chat owns its viewport and scrolls internally — see `Layout`.
           fullBleed: true,
         },

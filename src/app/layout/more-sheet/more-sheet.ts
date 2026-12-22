@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { Router } from '@angular/router';
 import { PaymentHoldsService } from '../../core/services/payment-holds';
+import { FeaturesService } from '../../core/features/features.service';
+import { FeatureKey } from '../../core/features/feature-catalogue';
 import { standingLabel } from '../../core/utility/standing-label';
 import { AuthenticationService } from '../../features/auth/services/auth.service';
 import { MessagingService } from '../../features/messages/services/messaging.service';
@@ -12,6 +14,8 @@ interface IMoreItem {
   readonly hint: string;
   readonly icon: string;
   readonly route: string;
+  /** The university switch it belongs to (white-label §7). */
+  readonly feature?: FeatureKey;
 }
 
 const ITEMS: readonly IMoreItem[] = [
@@ -20,18 +24,21 @@ const ITEMS: readonly IMoreItem[] = [
     hint: 'Your courses this semester',
     icon: 'icons/menu/courses-inactive.svg',
     route: 'registration',
+    feature: 'registration',
   },
   {
     label: 'School fees',
     hint: 'Pay or upload a receipt',
     icon: 'icons/menu/payment-history-inactive.svg',
     route: 'school-fees',
+    feature: 'school-fees',
   },
   {
     label: 'Departmental dues',
     hint: 'Your department’s dues',
     icon: 'icons/menu/dues-management-inactive.svg',
     route: 'dues',
+    feature: 'dues',
   },
   {
     label: 'Payment history',
@@ -108,6 +115,7 @@ export class MoreSheet {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthenticationService);
   private readonly holds = inject(PaymentHoldsService);
+  private readonly features = inject(FeaturesService);
   readonly messaging = inject(MessagingService);
 
   readonly account = this.auth.activeAccount;
@@ -120,12 +128,16 @@ export class MoreSheet {
     return placement.join(' · ');
   });
 
-  /** A locked portal keeps only the pages for paying what is owed. */
-  readonly items = computed(() =>
-    this.holds.locked()
-      ? ITEMS.filter((item) => this.holds.openRoutes().includes(item.route))
-      : ITEMS
-  );
+  /**
+   * The pages the university has switched on (white-label §7). A locked
+   * portal keeps only the pages for paying what is owed.
+   */
+  readonly items = computed(() => {
+    const on = ITEMS.filter((item) => this.features.allows(item.feature));
+    return this.holds.locked()
+      ? on.filter((item) => this.holds.openRoutes().includes(item.route))
+      : on;
+  });
 
   go(route: string): void {
     this.ref.dismiss();
