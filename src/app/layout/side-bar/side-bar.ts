@@ -7,6 +7,7 @@ import { MENU } from '../../core/constants/menu';
 import { IMenu } from '../../core/models/menu.model';
 import { AuthenticationService } from '../../features/auth/services/auth.service';
 import { PaymentHoldsService } from '../../core/services/payment-holds';
+import { FeaturesService } from '../../core/features/features.service';
 import { Svg } from '../../shared/svg/svg';
 
 @Component({
@@ -20,14 +21,19 @@ export class SideBar {
   private readonly router = inject(Router);
 
   private readonly holds = inject(PaymentHoldsService);
+  private readonly features = inject(FeaturesService);
 
   /**
-   * While a missed payment deadline has the portal locked (2026-11-11), only
-   * the pages for paying it — the rest would only bounce to the lock page.
+   * The pages the university has switched on (white-label §7). While a
+   * missed payment deadline has the portal locked (2026-11-11), only the
+   * pages for paying it — the rest would only bounce to the lock page.
    */
-  appMenu = computed<IMenu[]>(() =>
-    this.holds.locked() ? MENU.filter((menu) => this.holds.openRoutes().includes(menu.route)) : MENU
-  );
+  appMenu = computed<IMenu[]>(() => {
+    const on = MENU.filter((menu) => this.features.allows(menu.feature));
+    return this.holds.locked()
+      ? on.filter((menu) => this.holds.openRoutes().includes(menu.route))
+      : on;
+  });
   activeAccount = this.authService.activeAccount;
 
   expanded = signal<boolean>(window.innerWidth > 768);

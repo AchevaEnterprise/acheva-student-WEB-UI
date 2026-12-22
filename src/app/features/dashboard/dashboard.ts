@@ -42,6 +42,8 @@ import { formatNaira } from '../../core/naira';
 import { DuesService } from '../dues/services/dues.service';
 import { ISegmentSwitcher } from '../../shared/segment-switcher/segment-switcher';
 import { Activity } from './components/activity/activity';
+import { FeaturesService } from '../../core/features/features.service';
+import { EMPTY, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
@@ -77,6 +79,15 @@ export class Dashboard implements OnInit {
   private readonly store = inject(Store<AppState>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly duesService = inject(DuesService);
+  private readonly features = inject(FeaturesService);
+
+  /** Departmental dues, where the university collects them through Acheva (white-label §7). */
+  readonly duesOn = computed(() => this.features.allows('dues'));
+
+  /** The figures on the cards, without the dues card where dues are off. */
+  readonly cards = computed(() =>
+    this.analtyics().filter((card) => card.label !== 'Departmental Dues' || this.duesOn())
+  );
 
   analtyics = signal<IAnalytics[]>([
     {
@@ -268,9 +279,14 @@ export class Dashboard implements OnInit {
     // `departmentalDues: 0, hasPaidDues: false`, so every student — paid or
     // not — saw "₦0" and a red "pay your dues to access your results" (results
     // are not gated by dues at all).
-    this.duesService
-      .standing()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    // Asked only once the university's switches are known: with dues off
+    // the API refuses the read, and there is nothing to show.
+    this.features
+      .ready()
+      .pipe(
+        switchMap(() => (this.features.allows('dues') ? this.duesService.standing() : EMPTY)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (resp) => {
           const outstanding = resp.data.standing?.outstandingKobo ?? 0;
