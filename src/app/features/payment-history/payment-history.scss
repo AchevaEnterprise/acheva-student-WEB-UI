@@ -3,7 +3,7 @@
    blue is the only accent — green is off-palette. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ink: #10243a;
 $muted: #6b7c8d;
 
@@ -67,8 +67,8 @@ $muted: #6b7c8d;
 }
 
 .row:hover {
-  border-color: #c7dcf5;
-  background: #fbfdff;
+  border-color: color-mix(in srgb, var(--brand-primary) 23%, #fff);
+  background: color-mix(in srgb, var(--brand-primary) 2%, #fff);
 }
 
 .row:focus-visible {
@@ -121,8 +121,8 @@ $muted: #6b7c8d;
 }
 
 .chip--paid {
-  background: #e8f3ff;
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 17%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .chip--pending {
@@ -214,7 +214,7 @@ $muted: #6b7c8d;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #1a84ee;
+  background: color-mix(in srgb, var(--brand-primary) 90%, #000);
 }
 
 /* ── Panels ──────────────────────────────────────────────────────────────── */

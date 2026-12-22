@@ -93,9 +93,9 @@
 
   .text-link {
     background: #fff;
-    border: 1px solid #2793ff;
+    border: 1px solid var(--brand-primary);
     padding: 6px 12px;
-    color: #2793ff;
+    color: var(--brand-primary);
     font: inherit;
     font-size: 0.875rem;
     cursor: pointer;
@@ -127,8 +127,8 @@
   align-items: center;
   min-height: 48px;
   padding: 0 16px;
-  border: 1px solid rgb(119 187 255 / 60%);
+  border: 1px solid color-mix(in srgb, var(--brand-secondary) 60%, transparent);
   border-radius: 8px;
-  background: rgb(119 187 255 / 10%);
-  color: #2793ff;
+  background: color-mix(in srgb, var(--brand-secondary) 10%, transparent);
+  color: var(--brand-primary);
 }

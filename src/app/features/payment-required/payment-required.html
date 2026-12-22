@@ -1,7 +1,11 @@
 <main class="locked">
   <div class="locked__logo">
-    <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'2.5rem'"></app-svg>
-    <app-svg class="locked__name" src="icons/logos/company-name-logo.svg"></app-svg>
+    @if (brand.isDefault()) {
+      <app-svg src="icons/logos/acheva-letter.svg" [svgWidth]="'2.5rem'"></app-svg>
+      <app-svg class="locked__name" src="icons/logos/company-name-logo.svg"></app-svg>
+    } @else {
+      <app-brand-logo />
+    }
   </div>
 
   <section class="locked__card" aria-labelledby="locked-title">
@@ -13,7 +17,7 @@
     </span>
     <h1 id="locked-title" class="acva-heading-5 fw-500 m-0">Your portal is locked</h1>
     <p class="locked__lead acva-para-1 m-0">
-      A payment deadline has passed. Until you pay, Acheva opens only to the payment page —
+      A payment deadline has passed. Until you pay, {{ brand.name() }} opens only to the payment page —
       everything comes back as soon as your payment is confirmed.
     </p>
 

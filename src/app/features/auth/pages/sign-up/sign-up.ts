@@ -38,10 +38,15 @@ import {
 } from '../../components/password-validity/password-validity';
 import { ISignUp } from '../../models/auth.model';
 import { AuthenticationService } from '../../services/auth.service';
+import { BrandService } from '../../../../core/brand/brand.service';
+import { BrandLogo } from '../../../../shared/brand-logo/brand-logo';
+import { BrandFooter } from '../../../../shared/brand-footer/brand-footer';
 
 @Component({
   selector: 'app-sign-up',
   imports: [
+    BrandFooter,
+    BrandLogo,
     RouterLink,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -61,6 +66,7 @@ import { AuthenticationService } from '../../services/auth.service';
   styleUrl: './sign-up.scss',
 })
 export class SignUp implements OnInit, OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly authService = inject(AuthenticationService);
   private readonly toast = inject(ToastService);
   private readonly store = inject(Store<AppState>);

@@ -8,8 +8,8 @@ p {
 
   // Brand blue, not green (green is off-brand across Acheva).
   &.pass {
-    color: #1f74d1;
-    background-color: #2793ff1f;
+    color: color-mix(in srgb, var(--brand-primary) 81%, #000);
+    background-color: color-mix(in srgb, var(--brand-primary) 12.2%, transparent);
   }
 
   &.fail {

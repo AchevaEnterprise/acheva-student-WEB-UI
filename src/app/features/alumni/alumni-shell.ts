@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthenticationService } from '../auth/services/auth.service';
 import { Svg } from '../../shared/svg/svg';
+import { BrandService } from '../../core/brand/brand.service';
+import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 
 /**
  * The alumnus's portal (2026-12-21): one bar with their two pages and Sign
@@ -12,13 +14,21 @@ import { Svg } from '../../shared/svg/svg';
   selector: 'app-alumni-shell',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Svg],
+  imports: [BrandLogo, RouterOutlet, RouterLink, RouterLinkActive, Svg],
   template: `
     <div class="alumni">
       <header class="alumni__bar">
-        <a class="alumni__brand" routerLink="/alumni" aria-label="Acheva — my results">
-          <app-svg src="icons/logos/acheva-letter.svg" svgWidth="2rem"></app-svg>
-          <app-svg class="alumni__wordmark" src="icons/logos/company-name-logo.svg"></app-svg>
+        <a
+          class="alumni__brand"
+          routerLink="/alumni"
+          [attr.aria-label]="brand.name() + ' — my results'"
+        >
+          @if (brand.isDefault()) {
+            <app-svg src="icons/logos/acheva-letter.svg" svgWidth="2rem"></app-svg>
+            <app-svg class="alumni__wordmark" src="icons/logos/company-name-logo.svg"></app-svg>
+          } @else {
+            <app-brand-logo />
+          }
         </a>
         <nav class="alumni__nav" aria-label="Alumni portal">
           <a
@@ -52,7 +62,7 @@ import { Svg } from '../../shared/svg/svg';
     :host {
       display: block;
       min-height: 100dvh;
-      background: #f7faff;
+      background: color-mix(in srgb, var(--brand-primary) 3.5%, #fff);
     }
     .alumni__bar {
       display: flex;
@@ -71,6 +81,8 @@ import { Svg } from '../../shared/svg/svg';
       align-items: center;
       gap: 8px;
       text-decoration: none;
+      --brand-logo-size: 2rem;
+      --brand-logo-height: 2rem;
     }
     .alumni__nav {
       display: flex;
@@ -87,11 +99,11 @@ import { Svg } from '../../shared/svg/svg';
       align-items: center;
     }
     .alumni__link:hover {
-      background: #eef6ff;
+      background: color-mix(in srgb, var(--brand-primary) 8%, #fff);
     }
     .alumni__link--on {
-      color: #2793ff;
-      background: #eef6ff;
+      color: var(--brand-primary);
+      background: color-mix(in srgb, var(--brand-primary) 8%, #fff);
       font-weight: 500;
     }
     .alumni__who {
@@ -107,14 +119,14 @@ import { Svg } from '../../shared/svg/svg';
       white-space: nowrap;
     }
     .alumni__chip {
-      background: rgba(119, 187, 255, 0.2);
-      color: #2793ff;
+      background: color-mix(in srgb, var(--brand-secondary) 20%, transparent);
+      color: var(--brand-primary);
       border-radius: 999px;
       padding: 4px 10px;
     }
     .alumni__out {
-      border: 1px solid #2793ff;
-      color: #2793ff;
+      border: 1px solid var(--brand-primary);
+      color: var(--brand-primary);
       background: #fff;
       border-radius: 8px;
       padding: 8px 14px;
@@ -124,7 +136,7 @@ import { Svg } from '../../shared/svg/svg';
       min-height: 40px;
     }
     .alumni__out:hover {
-      background: #eef6ff;
+      background: color-mix(in srgb, var(--brand-primary) 8%, #fff);
     }
     .alumni__main {
       max-width: 1040px;
@@ -155,6 +167,7 @@ import { Svg } from '../../shared/svg/svg';
   `,
 })
 export class AlumniShell {
+  protected readonly brand = inject(BrandService);
   private readonly auth = inject(AuthenticationService);
 
   constructor() {

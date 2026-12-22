@@ -2,7 +2,9 @@ import { payloadInterceptor } from './core/security/payload.interceptor';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  inject,
   isDevMode,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
@@ -17,6 +19,7 @@ import { provideEffects } from '@ngrx/effects';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { routes } from './app.routes';
+import { BrandService } from './core/brand/brand.service';
 import { ProfileEffects } from './core/store/profile/profile.effect';
 import { profileReducer } from './core/store/profile/profile.reducer';
 import { SchoolEffects } from './core/store/school/school.effect';
@@ -46,5 +49,7 @@ export const appConfig: ApplicationConfig = {
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
     provideHighcharts(),
     provideNativeDateAdapter(),
+    // The address's brand before the first page draws (white-label §3).
+    provideAppInitializer(() => inject(BrandService).load()),
   ],
 };

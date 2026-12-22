@@ -1,7 +1,7 @@
 /* Extra-year registration. Brand blue only; green is off-palette. */
 
 $border: #e5e7eb;
-$brand: #2793ff;
+$brand: var(--brand-primary);
 $ink: #10243a;
 
 :host {
@@ -39,7 +39,7 @@ $ink: #10243a;
 .panel__head {
   margin: 0 0 10px;
   letter-spacing: 0.06em;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .panel__foot {
@@ -87,7 +87,7 @@ $ink: #10243a;
 }
 
 .pick label:hover {
-  background: #f6faff;
+  background: color-mix(in srgb, var(--brand-primary) 3.5%, #fff);
 }
 
 .title {
@@ -114,9 +114,9 @@ $ink: #10243a;
 
 /* Legal is brand blue, never green. */
 .tally__card--ok {
-  border-color: #bcdcff;
-  background: #f2f8ff;
-  color: #12508f;
+  border-color: color-mix(in srgb, var(--brand-primary) 31.5%, #fff);
+  background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .tally__card--bad {
@@ -193,7 +193,7 @@ $ink: #10243a;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #1a84ee;
+  background: color-mix(in srgb, var(--brand-primary) 90%, #000);
 }
 
 .btn:focus-visible {

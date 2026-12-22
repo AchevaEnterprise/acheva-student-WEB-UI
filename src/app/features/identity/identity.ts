@@ -16,6 +16,8 @@ import { Skeleton } from '../../shared/skeleton/skeleton';
 import { Svg } from '../../shared/svg/svg';
 import { AuthenticationService } from '../auth/services/auth.service';
 import { IdentityService, IIdentityState, shrinkPhoto } from './identity.service';
+import { BrandService } from '../../core/brand/brand.service';
+import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 
 type Stage = 'loading' | 'pick' | 'sending' | 'confirmed' | 'review' | 'error';
 
@@ -30,11 +32,12 @@ type Stage = 'loading' | 'pick' | 'sending' | 'confirmed' | 'review' | 'error';
   selector: 'app-identity-check',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Skeleton, Svg],
+  imports: [BrandLogo, Skeleton, Svg],
   templateUrl: './identity.html',
   styleUrl: './identity.scss',
 })
 export class IdentityCheck implements OnInit, OnDestroy {
+  protected readonly brand = inject(BrandService);
   private readonly api = inject(IdentityService);
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);

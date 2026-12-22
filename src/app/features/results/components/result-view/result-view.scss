@@ -18,8 +18,8 @@ th {
   padding: 2px 8px;
   border-radius: 999px;
   background: #fff;
-  color: #2793ff;
-  border: 1px solid #7bf;
+  color: var(--brand-primary);
+  border: 1px solid var(--brand-secondary);
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -37,8 +37,8 @@ th {
   margin: 8px 0 0;
   padding: 8px 16px;
   border-radius: 8px;
-  border: 1px solid #7bf;
-  background: #f3f9ff;
+  border: 1px solid var(--brand-secondary);
+  background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
   color: #1f2937;
 }
 
@@ -55,8 +55,8 @@ th {
   justify-content: space-between;
   padding: 16px;
   border-radius: 16px;
-  background: rgb(119 187 255 / 16%);
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 16%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .rvm__list {
@@ -101,8 +101,8 @@ th {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgb(119 187 255 / 20%);
-  color: #12508f;
+  background: color-mix(in srgb, var(--brand-secondary) 20%, transparent);
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 .rvm__grade--fail {

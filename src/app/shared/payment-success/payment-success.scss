@@ -1,8 +1,8 @@
-/* The end of every payment. Brand blue on its #77BBFF tint — no green for
+/* The end of every payment. Brand blue on its var(--brand-secondary) tint — no green for
    "success", and nothing heavier than 500. */
 
-$brand: #2793ff;
-$tint: rgb(119 187 255 / 18%);
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
 $ink: #10243a;
 $muted: #6b7280;
 $border: #e5e7eb;
@@ -110,7 +110,7 @@ $border: #e5e7eb;
 
 .success__note {
   margin: 4px 0 0;
-  color: #12508f;
+  color: color-mix(in srgb, var(--brand-primary) 55%, #000);
 }
 
 /* ── Details ────────────────────────────────────────────────────────────── */
@@ -151,7 +151,7 @@ $border: #e5e7eb;
 
 .success__copy {
   padding: 2px 10px;
-  border: 1px solid #7bf;
+  border: 1px solid var(--brand-secondary);
   border-radius: 999px;
   background: transparent;
   color: $brand;

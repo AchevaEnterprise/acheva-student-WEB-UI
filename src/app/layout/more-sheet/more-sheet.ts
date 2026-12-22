@@ -8,6 +8,7 @@ import { FeatureKey } from '../../core/features/feature-catalogue';
 import { standingLabel } from '../../core/utility/standing-label';
 import { AuthenticationService } from '../../features/auth/services/auth.service';
 import { MessagingService } from '../../features/messages/services/messaging.service';
+import { BrandService } from '../../core/brand/brand.service';
 
 interface IMoreItem {
   readonly label: string;
@@ -48,7 +49,7 @@ const ITEMS: readonly IMoreItem[] = [
   },
   {
     label: 'Support',
-    hint: 'Ask the Acheva team',
+    hint: 'Ask the {brand} team',
     icon: 'icons/menu/support-inactive.svg',
     route: 'support',
   },
@@ -111,6 +112,7 @@ const ITEMS: readonly IMoreItem[] = [
   styleUrl: './more-sheet.scss',
 })
 export class MoreSheet {
+  protected readonly brand = inject(BrandService);
   private readonly ref = inject(MatBottomSheetRef<MoreSheet>);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthenticationService);
@@ -133,7 +135,11 @@ export class MoreSheet {
    * portal keeps only the pages for paying what is owed.
    */
   readonly items = computed(() => {
-    const on = ITEMS.filter((item) => this.features.allows(item.feature));
+    const brand = this.brand.name();
+    const on = ITEMS.filter((item) => this.features.allows(item.feature)).map((item) => ({
+      ...item,
+      hint: item.hint.replace('{brand}', brand),
+    }));
     return this.holds.locked()
       ? on.filter((item) => this.holds.openRoutes().includes(item.route))
       : on;

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import Highcharts from 'highcharts';
 import { HighchartsChartComponent } from 'highcharts-angular';
+import { BrandService } from '../../../../core/brand/brand.service';
 
 @Component({
   selector: 'app-chart',
@@ -10,6 +11,7 @@ import { HighchartsChartComponent } from 'highcharts-angular';
   styleUrl: './chart.scss',
 })
 export class Chart {
+  private readonly brand = inject(BrandService);
   Highcharts: typeof Highcharts = Highcharts;
 
   chart = input<{ courseCode: string; total: number }[]>([]);
@@ -77,6 +79,8 @@ export class Chart {
         {
           name: 'Total',
           type: 'column',
+          // The brand's colour (a partner's on its address), not Highcharts' blue.
+          color: this.brand.primary(),
           data: data.map((d) => Number(d.total) || 0),
         },
       ],

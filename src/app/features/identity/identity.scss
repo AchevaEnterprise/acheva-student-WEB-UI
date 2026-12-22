@@ -1,8 +1,8 @@
 /* Confirm it's you (2026-12-21). Built like the payment lock page: brand
-   blue on its #77BBFF tint, nothing heavier than 500. */
+   blue on its var(--brand-secondary) tint, nothing heavier than 500. */
 
-$brand: #2793ff;
-$tint: rgb(119 187 255 / 18%);
+$brand: var(--brand-primary);
+$tint: color-mix(in srgb, var(--brand-secondary) 18%, transparent);
 $ink: #10243a;
 $muted: #6b7280;
 $border: #e5e7eb;
@@ -25,6 +25,9 @@ $border: #e5e7eb;
   display: flex;
   align-items: center;
   gap: 10px;
+
+  --brand-logo-size: 2.5rem;
+  --brand-logo-height: 2.5rem;
 }
 
 .idc__card {
@@ -88,9 +91,9 @@ $border: #e5e7eb;
   gap: 6px;
   width: 100%;
   padding: 14px 16px;
-  border: 1px solid #bcdcff;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 31.5%, #fff);
   border-radius: 12px;
-  background: #f6faff;
+  background: color-mix(in srgb, var(--brand-primary) 3.5%, #fff);
   text-align: left;
 }
 
@@ -196,7 +199,7 @@ $border: #e5e7eb;
 }
 
 .btn--ghost {
-  border-color: #c7dcf5;
+  border-color: color-mix(in srgb, var(--brand-primary) 23%, #fff);
   background: #fff;
   color: $brand;
 }
