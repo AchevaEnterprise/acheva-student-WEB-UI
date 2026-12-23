@@ -1,3 +1,5 @@
+import { IPaystackPricing } from '../../school-fees/models/school-fees.model';
+
 /**
  * Departmental dues, as a student sees them.
  *
@@ -78,6 +80,12 @@ export interface IDuesStandingPage {
   readonly config: IDuesPlan | null;
   readonly standing: IDuesStanding | null;
   readonly payments: readonly IDuesPayment[];
+  /**
+   * Paystack's pricing when the student pays its charge on top: at a
+   * partner's university, where Acheva takes no fee on dues (2026-12-23).
+   * Absent or null elsewhere, and nothing is added.
+   */
+  readonly paystackPricing?: IPaystackPricing | null;
 }
 
 /**
