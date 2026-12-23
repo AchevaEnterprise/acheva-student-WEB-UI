@@ -6,8 +6,12 @@
  * 100 — `formatNaira` in `core/naira.ts` is the one place the two meet.
  */
 
-/** What the money was for. Dues run against a plan; a transcript fee does not. */
-export type PaymentPurpose = 'DUES' | 'SCHOOL_FEES' | 'TRANSCRIPT' | 'PAYMENT';
+/**
+ * What the money was for. Dues run against a plan; a transcript fee does
+ * not; the service charge is a partner's university's charge per session
+ * (white-label §8).
+ */
+export type PaymentPurpose = 'DUES' | 'SCHOOL_FEES' | 'SERVICE_CHARGE' | 'TRANSCRIPT' | 'PAYMENT';
 
 export type PaymentStatus =
   'PENDING' | 'COMPLETED' | 'FAILED' | 'REJECTED' | 'REVERSED' | 'REFUNDED' | 'CANCELLED';

@@ -35,7 +35,7 @@
        sits at the bottom. -->
   <nav class="min-h-0 flex-1 overflow-y-auto">
     <ul class="list-none p-[0.938rem] m-0 flex flex-col items-center">
-      @for (menu of appMenu(); track $index) {
+      @for (menu of appMenu(); track menu.route) {
         @if (menu.isActive) {
           <li
             class="w-full mb-[0.625rem] hover:bg-brand/20 hover:text-[#000] rounded-[1rem] cursor-pointer"
@@ -43,7 +43,11 @@
             <a
               class="flex items-center gap-2 pl-[0.6938rem] h-[3rem] no-underline rounded-[1rem] transition-all duration-200 ease-in-out acva-para-2"
               [routerLink]="menu.route"
-              routerLinkActive="bg-gradient-to-b from-brand to-brand-secondary text-white"
+              [class.bg-gradient-to-b]="isActiveRoute(menu)"
+              [class.from-brand]="isActiveRoute(menu)"
+              [class.to-brand-secondary]="isActiveRoute(menu)"
+              [class.text-white]="isActiveRoute(menu)"
+              [attr.aria-current]="isActiveRoute(menu) ? 'page' : null"
             >
               @if (isActiveRoute(menu)) {
                 <app-svg

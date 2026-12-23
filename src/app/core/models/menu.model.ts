@@ -9,4 +9,6 @@ export interface IMenu {
   isActive: boolean;
   /** The university switch it belongs to (white-label §7); none = always shown. */
   feature?: FeatureKey;
+  /** Shown only where the university charges a service charge (white-label §8). */
+  serviceCharge?: boolean;
 }

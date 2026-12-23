@@ -51,10 +51,8 @@
         }
         @if (isTranscript()) {
           <a class="btn btn--ghost" routerLink="/results">Your academic record</a>
-        } @else if (isSchoolFees()) {
-          <a class="btn btn--ghost" routerLink="/school-fees">Back to school fees</a>
         } @else {
-          <a class="btn btn--ghost" routerLink="/dues">Back to dues</a>
+          <a class="btn btn--ghost" [routerLink]="payPage().route">Back to {{ payPage().name }}</a>
         }
         <a class="btn btn--link" routerLink="/payment-history">All my payments</a>
       </ng-container>
@@ -70,10 +68,8 @@
       <div class="actions">
         @if (isTranscript()) {
           <a class="btn btn--primary" routerLink="/results">Try again</a>
-        } @else if (isSchoolFees()) {
-          <a class="btn btn--primary" routerLink="/school-fees">Try again</a>
         } @else {
-          <a class="btn btn--primary" routerLink="/dues">Try again</a>
+          <a class="btn btn--primary" [routerLink]="payPage().route">Try again</a>
         }
         <a class="btn btn--ghost" routerLink="/payment-history">My payments</a>
       </div>
@@ -92,7 +88,7 @@
         @if (stillChecking()) {
           This page checks again on its own.
         } @else {
-          It will show on your school fees or dues page as soon as it is confirmed — usually
+          It will show on your {{ payPage().name }} page as soon as it is confirmed — usually
           within a minute or two.
         }
       </p>

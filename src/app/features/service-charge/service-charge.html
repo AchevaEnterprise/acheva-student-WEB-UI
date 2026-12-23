@@ -1,0 +1,109 @@
+<section class="charge">
+  <header class="charge__head">
+    <h1 class="page-title acva-para-3 fw-500 m-0">Service Charge</h1>
+    <p class="acva-caption text-neutral-500 m-0">
+      A charge for each session you are on your university’s roll. It has no deadline, and nothing
+      in your portal waits on it.
+    </p>
+  </header>
+
+  @if (loading() && !state()) {
+    <app-skeleton width="100%" height="10rem" />
+  } @else if (failed() && !state()) {
+    <div class="card card--quiet" role="alert">
+      <p class="acva-para-2 fw-500 m-0">We could not load your service charge</p>
+      <p class="acva-para-1 text-neutral-500 m-0">Check your connection, then try again.</p>
+      <div class="card__actions">
+        <button type="button" class="btn btn--ghost acva-para-1" (click)="load()">Try again</button>
+      </div>
+    </div>
+  } @else if (!applies()) {
+    <!-- Nothing to pay is an answer, not an error. -->
+    <div class="card card--quiet" data-testid="service-charge-none">
+      <p class="acva-para-2 fw-500 m-0">There is no service charge for you</p>
+      <p class="acva-para-1 text-neutral-500 m-0">
+        Your university does not charge one for your sessions.
+      </p>
+      <div class="card__actions">
+        <a class="btn btn--ghost acva-para-1" routerLink="/dashboard">Go to your dashboard</a>
+      </div>
+    </div>
+  } @else {
+    @if (pausedReason(); as reason) {
+      <p class="notice acva-caption" role="status" data-testid="service-charge-paused">
+        {{ reason }}
+      </p>
+    }
+
+    <ul class="lines">
+      @for (line of lines(); track line.id) {
+        <li class="card" data-testid="service-charge-line" [attr.data-session]="line.session">
+          <div class="line__head">
+            <p class="acva-para-2 fw-500 m-0">{{ line.session }} session</p>
+            <span
+              class="chip acva-caption"
+              [class.chip--paid]="line.paid"
+              data-testid="service-charge-state"
+            >
+              {{ line.paid ? 'Paid' : line.nothingToPay ? 'Nothing to pay' : 'Not paid yet' }}
+            </span>
+          </div>
+
+          @if (line.paid) {
+            <p class="acva-para-1 m-0" data-testid="service-charge-paid">
+              {{ money(line.chargeKobo) }} paid
+              @if (line.paidAt) {
+                on {{ line.paidAt | date: 'd MMM y' }}
+              }
+            </p>
+            @if (line.reference) {
+              <p class="acva-caption text-neutral-500 m-0">Reference {{ line.reference }}</p>
+              <div class="card__actions">
+                <button
+                  type="button"
+                  class="btn btn--ghost acva-para-1"
+                  [disabled]="downloading() !== null"
+                  (click)="downloadReceipt(line)"
+                  data-testid="service-charge-receipt"
+                >
+                  {{ downloading() === line.reference ? 'Preparing your receipt…' : 'Download receipt' }}
+                </button>
+              </div>
+            }
+          } @else if (line.nothingToPay) {
+            <p class="acva-para-1 text-neutral-500 m-0">Nothing is charged for this session.</p>
+          } @else {
+            <dl class="sum" data-testid="service-charge-sum">
+              <dt class="acva-para-1">Service charge</dt>
+              <dd class="acva-para-1">{{ money(line.chargeKobo) }}</dd>
+              @if (line.processingFeeKobo > 0) {
+                <dt class="acva-para-1">Paystack’s charge</dt>
+                <dd class="acva-para-1">{{ money(line.processingFeeKobo) }}</dd>
+              }
+              <dt class="acva-para-1 sum__total">You pay</dt>
+              <dd class="acva-para-1 fw-500 sum__total">{{ money(line.totalKobo) }}</dd>
+            </dl>
+            <div class="card__actions">
+              <button
+                type="button"
+                class="btn btn--primary acva-para-1"
+                [disabled]="!payable() || starting() !== null"
+                (click)="pay(line)"
+                data-testid="service-charge-pay"
+              >
+                {{
+                  starting() === line.id
+                    ? 'Opening Paystack…'
+                    : 'Pay ' + money(line.totalKobo) + ' with Paystack'
+                }}
+              </button>
+            </div>
+            <p class="acva-caption text-neutral-500 m-0">
+              You will pay on Paystack, by card, bank transfer or USSD, and come straight back here.
+            </p>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -97,8 +97,9 @@ $ink: #10243a;
 }
 
 .btn--primary {
+  border-color: $brand;
   background: $brand;
-  color: #fff;
+  color: var(--brand-on-primary, #fff);
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -115,9 +116,10 @@ $ink: #10243a;
   background: color-mix(in srgb, var(--brand-primary) 5.5%, #fff);
 }
 
+/* A text action is still a button with a border (the user, 2026-12-09). */
 .btn--link {
-  padding: 10px 8px;
-  background: none;
+  border-color: color-mix(in srgb, var(--brand-primary) 23%, #fff);
+  background: #fff;
   color: $brand;
 }
 

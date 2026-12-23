@@ -12,6 +12,7 @@ import { MessagingService } from '../features/messages/services/messaging.servic
 import { AccountStatusBanner } from '../shared/account-status-banner/account-status-banner';
 import { ViewportService } from '../core/services/viewport';
 import { FeaturesService } from '../core/features/features.service';
+import { ServiceChargeService } from '../core/services/service-charge';
 import { BottomNav } from './bottom-nav/bottom-nav';
 import { SideBar } from './side-bar/side-bar';
 import { ToolBar } from './tool-bar/tool-bar';
@@ -31,6 +32,7 @@ export class Layout {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly features = inject(FeaturesService);
+  private readonly serviceCharge = inject(ServiceChargeService);
 
   /** Set by `account:changed`, so the move is announced once it has loaded. */
   private announceNextMove = false;
@@ -66,7 +68,9 @@ export class Layout {
    * Keep what the university has switched on (white-label §7) current for
    * the menu, the tabs and the page guards: asked once per account, and
    * again on a page change once the answer is a minute old, so a switch
-   * Acheva or the partner turns off reaches an open portal soon.
+   * Acheva or the partner turns off reaches an open portal soon. Whether
+   * there is a service charge (§8) is asked once per account too; its page
+   * and the success page ask again.
    */
   private followFeatures(): void {
     let accountId: string | undefined;
@@ -76,7 +80,11 @@ export class Layout {
         if (id === accountId) return;
         accountId = id;
         this.features.forget();
-        if (id) this.features.refresh().subscribe();
+        this.serviceCharge.forget();
+        if (id) {
+          this.features.refresh().subscribe();
+          this.serviceCharge.refresh();
+        }
       });
     });
     this.router.events

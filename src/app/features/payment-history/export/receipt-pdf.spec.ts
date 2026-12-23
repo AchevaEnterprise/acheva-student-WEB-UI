@@ -76,6 +76,49 @@ describe("buildReceiptPdf on a partner's address (white-label §3)", () => {
     expect(receiptFileName(receipt)).toBe('Redline_Receipt_TXNPK0BX335GV13S_Transcript-Fee');
   });
 
+  // The masthead's wordmark was the literal 'ACHEVA' (2026-12-23), which the
+  // case-sensitive checks above could not see.
+  it("prints the partner's name as the wordmark, never ACHEVA", () => {
+    setBrandNow(REDLINE);
+    const all = text(buildReceiptPdf(receipt, 'FUTO'));
+    expect(all).toContain('"REDLINE"');
+    expect(all).not.toContain('ACHEVA');
+  });
+
+  it("keeps Acheva's wordmark on Acheva's own addresses", () => {
+    expect(text(buildReceiptPdf(receipt, 'FUTO'))).toContain('"ACHEVA"');
+  });
+});
+
+/** A service charge (white-label §8): the portal's own charge per session. */
+const serviceCharge: IPaymentReceipt = {
+  ...receipt,
+  reference: 'SVC-2026-0001',
+  description: 'Service charge 2026/2027',
+  purpose: 'SERVICE_CHARGE',
+  amount: 150000,
+  processingFeeKobo: 2250,
+  item: { name: 'Service charge', session: '2026/2027' },
+} as unknown as IPaymentReceipt;
+
+describe('buildReceiptPdf — the service charge', () => {
+  afterEach(() => setBrandNow(ACHEVA_BRAND));
+
+  it('says it was paid through the portal, for no department', () => {
+    setBrandNow({ ...REDLINE, showPoweredBy: false });
+    const all = text(buildReceiptPdf(serviceCharge, 'FUTO'));
+    expect(all).toContain('The service charge at FUTO, paid through Redline.');
+    expect(all).not.toContain('on behalf of');
+    expect(all).not.toContain('Acheva');
+    expect(all).not.toContain('ACHEVA');
+  });
+
+  it("shows Paystack's charge on top and the total charged", () => {
+    const all = text(buildReceiptPdf(serviceCharge, 'FUTO'));
+    expect(all).toContain('Paystack charge');
+    expect(all).toContain('₦1,522.50 charged');
+  });
+
   it('says nothing of Acheva when Acheva has not switched "Powered by" on', () => {
     setBrandNow({ ...REDLINE, showPoweredBy: false });
     expect(text(buildReceiptPdf(receipt, 'FUTO'))).not.toContain('Acheva');
