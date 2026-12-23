@@ -33,6 +33,7 @@ interface IPaymentRow {
 }
 import { DuesService } from './services/dues.service';
 import { deadlinePassed } from '../../core/utility/deadline';
+import { grossUpForPaystack } from '../school-fees/paystack-charge';
 
 /**
  * Departmental dues — what a student owes, and how to settle it.
@@ -108,6 +109,24 @@ export class Dues implements OnInit {
   /** The amount field, as typed, in naira. Prefilled with the suggestion. */
   readonly amountNaira = signal('');
   readonly amountKobo = computed(() => toKobo(this.amountNaira()));
+
+  /**
+   * Paystack's charge on what they are about to pay, where the student pays
+   * it on top (a partner's university, 2026-12-23); null elsewhere.
+   */
+  readonly onlineCharge = computed(() => {
+    const pricing = this.page()?.paystackPricing;
+    const amount = this.amountKobo();
+    if (!pricing || !Number.isInteger(amount) || amount <= 0) return null;
+    return grossUpForPaystack(amount, pricing);
+  });
+
+  /** The same for paying the whole balance. */
+  readonly balanceCharge = computed(() => {
+    const pricing = this.page()?.paystackPricing;
+    const outstanding = this.standing()?.outstandingKobo ?? 0;
+    return pricing && outstanding > 0 ? grossUpForPaystack(outstanding, pricing) : null;
+  });
 
   /** Why the typed amount would be refused, or null when it is fine. */
   readonly amountProblem = computed(() => {
