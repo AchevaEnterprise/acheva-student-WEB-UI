@@ -4,6 +4,7 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -18,6 +19,8 @@ import { formatNaira } from '../../../core/naira';
 import { profileSelector } from '../../../core/store/profile/profile.selector';
 import { ToastService } from '../../../core/utility/toast.service';
 import { PaymentHoldsService } from '../../../core/services/payment-holds';
+import { ServiceChargeService } from '../../../core/services/service-charge';
+import { MenuStandIn } from '../../../core/services/menu-stand-in';
 import {
   IPaymentSuccessDetail,
   IPaymentSuccessStanding,
@@ -43,11 +46,14 @@ interface IVerifiedPayment {
 /** How often, and how many times, a still-confirming payment is re-checked. */
 const RECHECK_MS = 4000;
 const RECHECK_LIMIT = 10;
+/** Where this page is served (the side bar's stand-in is keyed on it). */
+const SUCCESS_PATH = '/dues/complete';
 
 /**
  * Where Paystack sends the student back to — the success page for every
- * online payment (2026-11-11): departmental dues, school fees, a transcript
- * fee from before it was dropped.
+ * online payment (2026-11-11): departmental dues, school fees, the service
+ * charge at a partner's university (white-label §8), a transcript fee from
+ * before it was dropped.
  *
  * The page asks the server what actually happened rather than trusting the
  * redirect: a browser coming back proves only that the browser came back.
@@ -75,6 +81,8 @@ export class PaymentComplete implements OnInit {
   private readonly exporter = inject(ReceiptExportService);
   private readonly toast = inject(ToastService);
   private readonly holds = inject(PaymentHoldsService);
+  private readonly serviceCharge = inject(ServiceChargeService);
+  private readonly menu = inject(MenuStandIn);
   private readonly profile = inject(Store).selectSignal(profileSelector);
 
   readonly checking = signal(true);
@@ -99,6 +107,15 @@ export class PaymentComplete implements OnInit {
   );
   readonly isTranscript = computed(() => this.payment()?.purpose === 'TRANSCRIPT');
   readonly isSchoolFees = computed(() => this.payment()?.purpose === 'SCHOOL_FEES');
+  readonly isServiceCharge = computed(() => this.payment()?.purpose === 'SERVICE_CHARGE');
+  /** The page the payment shows on, and where "Try again" goes. */
+  readonly payPage = computed(() =>
+    this.isServiceCharge()
+      ? { route: '/service-charge', name: 'service charge' }
+      : this.isSchoolFees()
+        ? { route: '/school-fees', name: 'school fees' }
+        : { route: '/dues', name: 'dues' }
+  );
   readonly stillChecking = computed(() => this.rechecksLeft() > 0);
   private readonly rechecksLeft = signal(RECHECK_LIMIT);
 
@@ -110,9 +127,11 @@ export class PaymentComplete implements OnInit {
     const session = this.receipt()?.item.session;
     const kind = this.isSchoolFees()
       ? 'School fees'
-      : this.isTranscript()
-        ? 'Transcript fee'
-        : 'Departmental dues';
+      : this.isServiceCharge()
+        ? 'Service charge'
+        : this.isTranscript()
+          ? 'Transcript fee'
+          : 'Departmental dues';
     return session ? `${kind} · ${session}` : kind;
   });
 
@@ -121,6 +140,7 @@ export class PaymentComplete implements OnInit {
     if (this.isSchoolFees()) {
       return standing?.settled ? 'Your school fees are paid' : 'School fees payment received';
     }
+    if (this.isServiceCharge()) return 'Your service charge is paid';
     if (this.isTranscript()) return 'Payment received';
     return standing?.settled ? 'Your dues are paid' : 'Dues payment received';
   });
@@ -201,6 +221,16 @@ export class PaymentComplete implements OnInit {
     return first ? first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '';
   });
 
+  constructor() {
+    // Every payment ends here, so the side bar would light Departmental Dues
+    // for each. It lights the page this payment was for, once that is known.
+    this.menu.set(SUCCESS_PATH, null);
+    effect(() => {
+      if (this.payment()) this.menu.set(SUCCESS_PATH, this.payPage().route);
+    });
+    this.destroyRef.onDestroy(() => this.menu.clear(SUCCESS_PATH));
+  }
+
   ngOnInit(): void {
     const reference = this.reference();
     if (!reference) {
@@ -269,6 +299,9 @@ export class PaymentComplete implements OnInit {
         // The payment is confirmed either way; the page still says so.
         error: () => this.checking.set(false),
       });
+
+    // The Service Charge page and its menu item read this.
+    if (this.isServiceCharge()) this.serviceCharge.refresh();
 
     if (this.isSchoolFees()) {
       this.schoolFees

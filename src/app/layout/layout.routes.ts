@@ -3,6 +3,7 @@ import { Layout } from './layout';
 import { paymentHoldGuard } from '../core/guards/payment-hold.guard';
 import { resultsAccessGuard } from '../core/guards/results-access.guard';
 import { featureGuard } from '../core/guards/feature.guard';
+import { serviceChargeGuard } from '../core/guards/service-charge.guard';
 
 export const routes: Routes = [
   {
@@ -94,6 +95,17 @@ export const routes: Routes = [
           feature: 'dues',
         },
         loadComponent: () => import('../features/dues/dues').then((m) => m.Dues),
+      },
+      {
+        // A partner's university charges it once a session (white-label §8);
+        // the page exists only where there is a charge.
+        path: 'service-charge',
+        canActivate: [serviceChargeGuard],
+        data: {
+          title: 'Service Charge',
+        },
+        loadComponent: () =>
+          import('../features/service-charge/service-charge').then((m) => m.ServiceCharge),
       },
       {
         /**

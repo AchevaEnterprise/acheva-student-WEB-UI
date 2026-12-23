@@ -48,6 +48,15 @@ export const MENU: IMenu[] = [
     feature: 'dues',
   },
   {
+    // A partner's university charges it once a session (white-label §8).
+    label: 'Service Charge',
+    active_icon: 'icons/menu/service-charge-active.svg',
+    inactive_icon: 'icons/menu/service-charge-inactive.svg',
+    route: 'service-charge',
+    isActive: true,
+    serviceCharge: true,
+  },
+  {
     label: 'Payment History',
     active_icon: 'icons/menu/history-active.svg',
     inactive_icon: 'icons/menu/history-inactive.svg',

@@ -4,6 +4,7 @@ import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { Router } from '@angular/router';
 import { PaymentHoldsService } from '../../core/services/payment-holds';
 import { FeaturesService } from '../../core/features/features.service';
+import { ServiceChargeService } from '../../core/services/service-charge';
 import { FeatureKey } from '../../core/features/feature-catalogue';
 import { standingLabel } from '../../core/utility/standing-label';
 import { AuthenticationService } from '../../features/auth/services/auth.service';
@@ -17,6 +18,8 @@ interface IMoreItem {
   readonly route: string;
   /** The university switch it belongs to (white-label §7). */
   readonly feature?: FeatureKey;
+  /** Shown only where the university charges a service charge (white-label §8). */
+  readonly serviceCharge?: boolean;
 }
 
 const ITEMS: readonly IMoreItem[] = [
@@ -40,6 +43,13 @@ const ITEMS: readonly IMoreItem[] = [
     icon: 'icons/menu/dues-management-inactive.svg',
     route: 'dues',
     feature: 'dues',
+  },
+  {
+    label: 'Service charge',
+    hint: 'Pay it any time',
+    icon: 'icons/menu/service-charge-inactive.svg',
+    route: 'service-charge',
+    serviceCharge: true,
   },
   {
     label: 'Payment history',
@@ -118,6 +128,7 @@ export class MoreSheet {
   private readonly auth = inject(AuthenticationService);
   private readonly holds = inject(PaymentHoldsService);
   private readonly features = inject(FeaturesService);
+  private readonly serviceCharge = inject(ServiceChargeService);
   readonly messaging = inject(MessagingService);
 
   readonly account = this.auth.activeAccount;
@@ -136,7 +147,10 @@ export class MoreSheet {
    */
   readonly items = computed(() => {
     const brand = this.brand.name();
-    const on = ITEMS.filter((item) => this.features.allows(item.feature)).map((item) => ({
+    const charged = this.serviceCharge.applies();
+    const on = ITEMS.filter(
+      (item) => this.features.allows(item.feature) && (!item.serviceCharge || charged)
+    ).map((item) => ({
       ...item,
       hint: item.hint.replace('{brand}', brand),
     }));

@@ -222,6 +222,7 @@ export class PaymentHistory implements OnInit, OnDestroy {
     if (row.purpose === 'TRANSCRIPT') return 'Transcript fee';
     if (row.purpose === 'DUES') return row.item.name || 'Departmental dues';
     if (row.purpose === 'SCHOOL_FEES') return row.item.name || 'School fees';
+    if (row.purpose === 'SERVICE_CHARGE') return row.item.name || 'Service charge';
     return row.description || 'Payment';
   }
 

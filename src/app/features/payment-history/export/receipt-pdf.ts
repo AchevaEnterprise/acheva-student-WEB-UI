@@ -125,8 +125,9 @@ export function receiptFileName(receipt: IPaymentReceipt): string {
 /* ------------------------------------------------------------------ */
 
 /**
- * Acheva's name, the document's name, and who it is for — not the
- * university's crest. See the note at the top of this file.
+ * The brand's name (Acheva's, or a partner's on its address: white-label
+ * §3), the document's name, and who it is for — not the university's
+ * crest. See the note at the top of this file.
  */
 function masthead(receipt: IPaymentReceipt, institution?: string): Record<string, unknown> {
   return {
@@ -136,7 +137,7 @@ function masthead(receipt: IPaymentReceipt, institution?: string): Record<string
         columns: [
           {
             stack: [
-              { text: 'ACHEVA', style: 'wordmark' },
+              { text: brandNow().name.toUpperCase(), style: 'wordmark' },
               {
                 text: 'PAYMENT RECEIPT',
                 style: 'documentTitle',
@@ -369,6 +370,16 @@ function disclaimer(receipt: IPaymentReceipt, institution?: string): string {
   const where = institution ? `, ${institution}` : '';
 
   const brand = brandNow();
+  // The service charge is the portal's own charge per session (white-label
+  // §8), collected for nobody's department.
+  if (receipt.purpose === 'SERVICE_CHARGE') {
+    return (
+      `The service charge${institution ? ` at ${institution}` : ''}, paid through ` +
+      `${brand.name}. This confirms the payment and is not a receipt of the Bursary. ` +
+      `Quote reference ${receipt.reference} in any query. ` +
+      `Computer-generated — no signature is required${poweredBy()}.`
+    );
+  }
   // A partner's portal says whose it is; the money still moves through
   // Acheva's payment account until partners have their own (white-label §8),
   // so it does not claim the partner received it.

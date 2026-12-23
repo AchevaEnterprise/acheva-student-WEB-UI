@@ -12,6 +12,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { PaymentHoldsService } from '../../core/services/payment-holds';
 import { FeaturesService } from '../../core/features/features.service';
+import { ServiceChargeService } from '../../core/services/service-charge';
 import { FeatureKey } from '../../core/features/feature-catalogue';
 import { MessagingService } from '../../features/messages/services/messaging.service';
 import { MoreSheet } from '../more-sheet/more-sheet';
@@ -20,7 +21,7 @@ interface ITab {
   readonly label: string;
   readonly icon: string;
   readonly route: string;
-  /** The routes this tab stands for — Payments covers all three pay pages. */
+  /** The routes this tab stands for — Payments covers every pay page. */
   readonly match: readonly string[];
   /** The university switch it belongs to (white-label §7). */
   readonly feature?: FeatureKey;
@@ -28,12 +29,18 @@ interface ITab {
 
 /**
  * Where Payments goes: School Fees, or Departmental Dues where the
- * university does not charge school fees through Acheva, or Payment
- * History, which always stays (old payments keep their receipts).
+ * university does not charge school fees through Acheva, or the service
+ * charge where there is one (white-label §8), or Payment History, which
+ * always stays (old payments keep their receipts).
  */
-const PAYMENT_PAGES: readonly { readonly route: string; readonly feature?: FeatureKey }[] = [
+const PAYMENT_PAGES: readonly {
+  readonly route: string;
+  readonly feature?: FeatureKey;
+  readonly serviceCharge?: boolean;
+}[] = [
   { route: '/school-fees', feature: 'school-fees' },
   { route: '/dues', feature: 'dues' },
+  { route: '/service-charge', serviceCharge: true },
   { route: '/payment-history' },
 ];
 
@@ -55,7 +62,7 @@ const TABS: readonly ITab[] = [
     label: 'Payments',
     icon: 'icons/menu/payment-history-inactive.svg',
     route: '/school-fees',
-    match: ['/school-fees', '/dues', '/payment-history'],
+    match: ['/school-fees', '/dues', '/service-charge', '/payment-history'],
   },
   {
     label: 'Messages',
@@ -132,6 +139,7 @@ export class BottomNav {
   private readonly sheet = inject(MatBottomSheet);
   private readonly holds = inject(PaymentHoldsService);
   private readonly features = inject(FeaturesService);
+  private readonly serviceCharge = inject(ServiceChargeService);
   readonly messaging = inject(MessagingService);
 
   private readonly url = signal(this.router.url);
@@ -142,8 +150,11 @@ export class BottomNav {
    * portal locked, only the pay tab stays.
    */
   readonly tabs = computed(() => {
+    const charged = this.serviceCharge.applies();
     const payments =
-      PAYMENT_PAGES.find((page) => this.features.allows(page.feature))?.route ?? '/payment-history';
+      PAYMENT_PAGES.find(
+        (page) => this.features.allows(page.feature) && (!page.serviceCharge || charged)
+      )?.route ?? '/payment-history';
     const on = TABS.filter((tab) => this.features.allows(tab.feature)).map((tab) =>
       tab.label === 'Payments' ? { ...tab, route: payments } : tab
     );
