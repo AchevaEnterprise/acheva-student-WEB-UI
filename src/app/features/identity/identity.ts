@@ -18,6 +18,8 @@ import { AuthenticationService } from '../auth/services/auth.service';
 import { IdentityService, IIdentityState, shrinkPhoto } from './identity.service';
 import { BrandService } from '../../core/brand/brand.service';
 import { BrandLogo } from '../../shared/brand-logo/brand-logo';
+import { MatDialog } from '@angular/material/dialog';
+import { confirmFirst } from '../../shared/confirmation/confirmation';
 
 type Stage = 'loading' | 'pick' | 'sending' | 'confirmed' | 'review' | 'error';
 
@@ -42,6 +44,7 @@ export class IdentityCheck implements OnInit, OnDestroy {
   private readonly auth = inject(AuthenticationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
 
   readonly stage = signal<Stage>('loading');
   readonly state = signal<IIdentityState | null>(null);
@@ -128,20 +131,22 @@ export class IdentityCheck implements OnInit, OnDestroy {
 
   askForReview(): void {
     if (this.asking()) return;
-    this.asking.set(true);
-    this.api
-      .requestReview()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.asking.set(false);
-          this.settle(response.data);
-        },
-        error: (error: HttpErrorResponse) => {
-          this.asking.set(false);
-          this.problem.set(this.messageOf(error));
-        },
-      });
+    confirmFirst(this.dialog, { title: 'Ask a person to check your last photo?', message: `A person at ${this.brand.name()} looks at the photo you sent and approves it or tells you what to change. We will email you when it is done.`, confirmLabel: 'Ask for a check' }).subscribe(() => {
+      this.asking.set(true);
+      this.api
+        .requestReview()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (response) => {
+            this.asking.set(false);
+            this.settle(response.data);
+          },
+          error: (error: HttpErrorResponse) => {
+            this.asking.set(false);
+            this.problem.set(this.messageOf(error));
+          },
+        });
+    });
   }
 
   continue(): void {

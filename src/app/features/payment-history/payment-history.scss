@@ -252,3 +252,20 @@ $muted: #6b7c8d;
     min-height: 60vh;
   }
 }
+
+/* Phone (2026-12-26): native-app sizing — 16 px page edge, 14 px card
+   padding, flat cards, figures at an app's size. */
+@media (width <= 767px) {
+  :host {
+    padding: 16px;
+  }
+
+  .panel {
+    border-color: #eef0f3;
+    border-radius: 14px;
+  }
+
+  .panel--quiet {
+    padding: 16px;
+  }
+}
