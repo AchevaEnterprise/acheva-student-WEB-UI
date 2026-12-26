@@ -90,6 +90,27 @@ $ink: #10243a;
   background: color-mix(in srgb, var(--brand-primary) 3.5%, #fff);
 }
 
+/* On a phone each course is a full-height tap row, and the code column
+   gives the title more room. */
+@media (width <= 767px) {
+  .fixed li,
+  .pick label {
+    grid-template-columns: 4.75rem 1fr auto;
+    gap: 8px;
+  }
+
+  .pick label {
+    grid-template-columns: 1.25rem 4.75rem 1fr auto;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .pick input[type='checkbox'] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
 .title {
   overflow: hidden;
   text-overflow: ellipsis;
