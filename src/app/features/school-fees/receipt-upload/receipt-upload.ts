@@ -25,6 +25,8 @@ import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { ISchoolFeeReceipt, ISchoolFeesPage } from '../models/school-fees.model';
 import { SchoolFeesService } from '../services/school-fees.service';
 import { BrandService } from '../../../core/brand/brand.service';
+import { MatDialog } from '@angular/material/dialog';
+import { confirmFirst } from '../../../shared/confirmation/confirmation';
 
 type ReceiptField = 'schoolFeeReceipt' | 'remitaReceipt';
 
@@ -62,6 +64,7 @@ export class ReceiptUpload implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly holds = inject(PaymentHoldsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -263,46 +266,50 @@ export class ReceiptUpload implements OnInit, OnDestroy {
     this.touched.set(true);
     const files = this.files();
     if (!this.ready() || !files.schoolFeeReceipt || !files.remitaReceipt || this.saving()) return;
+    const schoolFeeReceipt = files.schoolFeeReceipt.file;
+    const remitaReceipt = files.remitaReceipt.file;
 
-    this.saving.set(true);
-    this.api
-      .uploadReceipt({
-        rrr: this.rrrDigits(),
-        amountKobo: this.amountKobo(),
-        schoolFeeReceipt: files.schoolFeeReceipt.file,
-        remitaReceipt: files.remitaReceipt.file,
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (resp) => {
-          this.saving.set(false);
-          this.uploaded.set(resp.data);
-          window.scrollTo({ top: 0 });
-          // A receipt that clears an overdue deadline opens a locked portal now.
-          this.holds
-            .refresh()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({ error: () => undefined });
-          // Where the fees stand now, and what the receipt opened.
-          this.api
-            .mine()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({ next: (page) => this.after.set(page.data), error: () => undefined });
-        },
-        error: (err) => {
-          this.saving.set(false);
-          // A 400 is toasted by the error interceptor in the server's words.
-          if (err?.status === 400) return;
-          // A reused RRR or file (409), or a file over the limit (413), is
-          // the student's to fix — say exactly what the server said.
-          const theirs = [409, 413].includes(err?.status);
-          this.toast.showNotification(
-            'error',
-            'Could not upload the receipt',
-            (theirs && err?.error?.message) || 'Nothing was saved. Please try again in a moment.'
-          );
-        },
-      });
+    confirmFirst(this.dialog, { title: 'Upload these receipts?', message: `${this.money(this.amountKobo())} counts toward your school fees straight away, and ${this.brand.name()} checks your receipts against Remita.`, confirmLabel: 'Upload' }).subscribe(() => {
+      this.saving.set(true);
+      this.api
+        .uploadReceipt({
+          rrr: this.rrrDigits(),
+          amountKobo: this.amountKobo(),
+          schoolFeeReceipt,
+          remitaReceipt,
+        })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (resp) => {
+            this.saving.set(false);
+            this.uploaded.set(resp.data);
+            window.scrollTo({ top: 0 });
+            // A receipt that clears an overdue deadline opens a locked portal now.
+            this.holds
+              .refresh()
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ error: () => undefined });
+            // Where the fees stand now, and what the receipt opened.
+            this.api
+              .mine()
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ next: (page) => this.after.set(page.data), error: () => undefined });
+          },
+          error: (err) => {
+            this.saving.set(false);
+            // A 400 is toasted by the error interceptor in the server's words.
+            if (err?.status === 400) return;
+            // A reused RRR or file (409), or a file over the limit (413), is
+            // the student's to fix — say exactly what the server said.
+            const theirs = [409, 413].includes(err?.status);
+            this.toast.showNotification(
+              'error',
+              'Could not upload the receipt',
+              (theirs && err?.error?.message) || 'Nothing was saved. Please try again in a moment.'
+            );
+          },
+        });
+    });
   }
 }
 

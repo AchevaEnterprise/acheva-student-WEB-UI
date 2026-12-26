@@ -302,3 +302,12 @@ $border: #e5e7eb;
     }
   }
 }
+
+/* Phone (2026-12-26): native-app sizing — 16 px page edge, 14 px card
+   padding, flat cards, figures at an app's size. */
+@media (width <= 767px) {
+  .success__figure {
+    font-size: 1.625rem;
+    font-weight: 600;
+  }
+}

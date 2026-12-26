@@ -13,6 +13,8 @@ import { Router } from '@angular/router';
 import { ToastService } from '../../../core/utility/toast.service';
 import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { IBorrowableCourse, IExtraYearOptions, RegistrationService } from '../registration.service';
+import { MatDialog } from '@angular/material/dialog';
+import { confirmFirst } from '../../../shared/confirmation/confirmation';
 
 /** A semester's worth of the proposal, as the page has to present it. */
 interface ISemesterPlan {
@@ -63,6 +65,7 @@ export class ExtraYear implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
 
   readonly loading = signal(true);
   readonly submitting = signal(false);
@@ -214,28 +217,30 @@ export class ExtraYear implements OnInit {
         .map(([id]) => id),
     ];
 
-    this.submitting.set(true);
-    this.api
-      .proposeExtraYear(session, courseIds)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          this.toast.showNotification(
-            'success',
-            'Sent to your Course Advisor',
-            'You will be registered once they approve it.'
-          );
-          void this.router.navigate(['/registration']);
-        },
-        error: (err) => {
-          this.submitting.set(false);
-          this.toast.showNotification(
-            'error',
-            'Could not submit',
-            err?.error?.message ?? 'Please check your selection and try again.'
-          );
-        },
-      });
+    confirmFirst(this.dialog, { title: 'Send this extra year to your Course Advisor?', message: `You are asking to register for ${session} with ${courseIds.length} ${courseIds.length === 1 ? 'course' : 'courses'}. You are registered once your Course Advisor approves it.`, confirmLabel: 'Send' }).subscribe(() => {
+      this.submitting.set(true);
+      this.api
+        .proposeExtraYear(session, courseIds)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.submitting.set(false);
+            this.toast.showNotification(
+              'success',
+              'Sent to your Course Advisor',
+              'You will be registered once they approve it.'
+            );
+            void this.router.navigate(['/registration']);
+          },
+          error: (err) => {
+            this.submitting.set(false);
+            this.toast.showNotification(
+              'error',
+              'Could not submit',
+              err?.error?.message ?? 'Please check your selection and try again.'
+            );
+          },
+        });
+    });
   }
 }

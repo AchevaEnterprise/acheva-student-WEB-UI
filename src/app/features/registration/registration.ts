@@ -19,6 +19,8 @@ import {
   RANDOM_PICK_PREFIX,
   RegistrationService,
 } from './registration.service';
+import { MatDialog } from '@angular/material/dialog';
+import { Confirmation, confirmFirst, IConfirmationData } from '../../shared/confirmation/confirmation';
 
 interface IElectiveGroupView {
   group: string;
@@ -50,6 +52,7 @@ interface IElectiveGroupView {
 export class Registration implements OnInit {
   private readonly registrationService = inject(RegistrationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
 
   loading = signal(true);
   acting = signal(false);
@@ -192,6 +195,26 @@ export class Registration implements OnInit {
       return;
     }
     const current = this.currentCourse(group);
+    const label = (id: string) => group.options.find((option) => option.courseId === id)?.label ?? 'this course';
+    const asked = this.dialog.open<Confirmation, IConfirmationData, boolean>(Confirmation, {
+      autoFocus: false,
+      data: {
+        title: 'Swap this elective?',
+        message: `${label(current)} comes off your registration and ${label(target)} goes on.`,
+        confirmLabel: 'Swap',
+      },
+    });
+    asked.afterClosed().subscribe((yes) => {
+      if (yes !== true) {
+        change.source.value = current;
+        return;
+      }
+      this.swapNow(group, target, current, change);
+    });
+  }
+
+  private swapNow(group: IElectiveGroupView, target: string, current: string, change: MatSelectChange): void {
+    if (!group.registered) return;
     this.mutate(
       {
         drop: [{ courseId: String(group.registered.course) }],
@@ -205,11 +228,22 @@ export class Registration implements OnInit {
   }
 
   addOptional(courseId: string): void {
-    this.mutate({ add: [{ courseId }] }, 'Elective added.');
+    const course = this.optionalElectives().find((option) => option.courseId === courseId);
+    confirmFirst(this.dialog, {
+      title: `Add ${course?.code ?? 'this course'}?`,
+      message: `It goes on your registration${course ? ` and adds ${course.units} units to your load` : ''}.`,
+      confirmLabel: 'Add',
+    }).subscribe(() => this.mutate({ add: [{ courseId }] }, 'Elective added.'));
   }
 
   dropOptional(courseId: string): void {
-    this.mutate({ drop: [{ courseId }] }, 'Elective dropped.');
+    const course = this.optionalElectives().find((option) => option.courseId === courseId);
+    confirmFirst(this.dialog, {
+      title: `Drop ${course?.code ?? 'this course'}?`,
+      message: 'It comes off your registration. You can add it again while registration is open.',
+      confirmLabel: 'Drop',
+      destructive: true,
+    }).subscribe(() => this.mutate({ drop: [{ courseId }] }, 'Elective dropped.'));
   }
 
   private mutate(
