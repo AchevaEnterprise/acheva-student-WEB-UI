@@ -149,7 +149,17 @@ export class IdentityCheck implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Still signing up (2026-12-26): the ID comes before the email, so a
+   * confirmed ID leads to the email code, not into the portal.
+   */
+  readonly signingUp = computed(() => !!this.auth.activeAccount()?.signupSession);
+
   continue(): void {
+    if (this.signingUp()) {
+      this.auth.leaveSignUpSession();
+      return;
+    }
     void this.router.navigateByUrl(this.auth.homeRoute());
   }
 

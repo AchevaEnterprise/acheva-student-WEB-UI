@@ -44,6 +44,12 @@ export interface IAuthProfile {
    */
   identityRequired?: boolean;
   identityStatus?: 'REQUIRED' | 'PENDING_REVIEW' | 'VERIFIED' | null;
+  /**
+   * True on a sign-up session (2026-12-26): signed up, ID not confirmed
+   * yet, email not confirmed yet. It opens only `/identity`; the email code
+   * comes after the ID, and a full session after the code.
+   */
+  signupSession?: boolean;
   /** IN_PROGRAMME · AWAITING_RESULTS · EXTRA_YEAR · GRADUATED — see `standing-label.ts`. */
   academicStanding?: 'IN_PROGRAMME' | 'AWAITING_RESULTS' | 'EXTRA_YEAR' | 'GRADUATED' | 'ALUMNI';
   extraYear?: number;
@@ -53,6 +59,25 @@ export interface IAuthProfile {
 }
 
 export type IAccount = Omit<IAuthProfile, 'accessToken' | 'refreshToken'>;
+
+/**
+ * What sign-up answers, and sign-in for a sign-up whose ID is not confirmed
+ * yet (2026-12-26). `signupToken` is there only when the ID comes next;
+ * without it the email code is already on its way.
+ */
+export interface ISignUpAnswer {
+  _id: string;
+  email: string;
+  fullName: string;
+  identityRequired: boolean;
+  identityStatus: IAuthProfile['identityStatus'];
+  signupToken?: string;
+}
+
+/** Is this answer a sign-up session for the ID page? */
+export function isSignUpSession(data: unknown): data is ISignUpAnswer & { signupToken: string } {
+  return !!data && typeof (data as ISignUpAnswer).signupToken === 'string';
+}
 
 export interface IStudentRegProfile {
   _id: string;

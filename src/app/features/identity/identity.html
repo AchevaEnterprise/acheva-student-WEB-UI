@@ -30,8 +30,11 @@
         <p class="idc__lead acva-para-1 m-0">
           @if (state()?.documentLabel) {
             Thanks. We matched your name on your {{ documentPhrase() }}.
-          } @else {
+          } @else if (!signingUp()) {
             Thanks. Your account is ready.
+          }
+          @if (signingUp()) {
+            Last step: we've sent a code to {{ email() }}. Enter it to finish signing up.
           }
         </p>
         <button type="button" class="btn btn--primary acva-para-1" (click)="continue()">Continue</button>
@@ -46,7 +49,12 @@
         </h1>
         <p class="idc__lead acva-para-1 m-0">
           A person will look at the photo you sent and approve it or tell you what to change.
-          We'll email you at {{ email() }} when it's done. You can close this page.
+          @if (signingUp()) {
+            Once it's approved, we'll email a code to {{ email() }} so you can finish signing up.
+            You can close this page.
+          } @else {
+            We'll email you at {{ email() }} when it's done. You can close this page.
+          }
         </p>
         <div class="idc__foot acva-caption">
           <button type="button" class="link" (click)="load()">Check again</button>
