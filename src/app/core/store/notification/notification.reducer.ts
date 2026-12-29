@@ -1,6 +1,11 @@
 import { createReducer, on } from '@ngrx/store';
 import { INotification } from '../../models/notification.model';
-import { loadNotification, saveNotification, saveNotificationError } from './notification.action';
+import {
+  clearNotification,
+  loadNotification,
+  saveNotification,
+  saveNotificationError,
+} from './notification.action';
 
 export interface NotificationState {
   notifications: INotification[];
@@ -16,6 +21,8 @@ export const initialState: NotificationState = {
 
 export const notificationReducer = createReducer(
   initialState,
+
+  on(clearNotification, () => initialState),
 
   on(loadNotification, (state) => ({
     ...state,

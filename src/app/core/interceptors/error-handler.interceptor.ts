@@ -8,6 +8,7 @@ import { ResultsAccessService } from '../services/results-access';
 import { ToastService } from '../utility/toast.service';
 import { FeaturesService } from '../features/features.service';
 import { openPageFeatures } from '../features/page-feature';
+import { LiveData } from '../live-data';
 
 let refreshInProgress = false;
 let refreshSubject = new Subject<string>();
@@ -36,6 +37,9 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const holds = inject(PaymentHoldsService);
   const resultsAccess = inject(ResultsAccessService);
   const features = inject(FeaturesService);
+  // A page reading itself again in the background: nobody asked, so a failure
+  // is not announced. What moves the student elsewhere (below) still does.
+  const refreshing = inject(LiveData).refreshing;
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -208,6 +212,8 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
         }
         return throwError(() => error);
       }
+
+      if (refreshing) return throwError(() => error);
 
       if (error.status === HttpStatusCode.Forbidden) {
         toast.showNotification(

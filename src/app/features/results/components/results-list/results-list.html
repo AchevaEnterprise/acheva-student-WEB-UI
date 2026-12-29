@@ -17,7 +17,7 @@
       }
     } @else {
       <ul cdkOverlayOrigin #trigger="cdkOverlayOrigin">
-        @for (session of sessionsList(); track session) {
+        @for (session of sessionsList(); track session.level) {
           <li
             class="cursor-pointer hover:bg-gray-100 p-2 py-[1rem] px-[0.6938rem] flex gap-2 rounded-lg"
             [ngClass]="{

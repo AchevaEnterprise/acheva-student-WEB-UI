@@ -22,6 +22,7 @@ import { ToastService } from '../../core/utility/toast.service';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 import { ReceiptExportService } from '../payment-history/export/receipt-export.service';
 import { PaymentsService } from '../payment-history/services/payments.service';
+import { keepFresh } from '../../core/live-data';
 
 /**
  * The service charge (white-label §8): what a partner's university charges
@@ -62,6 +63,10 @@ export class ServiceCharge implements OnInit {
   readonly pausedReason = computed(() => this.state()?.pausedReason ?? null);
   readonly applies = computed(() => this.state()?.applies === true);
 
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
     // Back from Paystack, a browser may restore this page as it was left
@@ -78,15 +83,21 @@ export class ServiceCharge implements OnInit {
   }
 
   /** Asked every time the page opens: a payment may have landed since. */
-  load(): void {
-    this.loading.set(true);
-    this.failed.set(false);
+  load(quiet = false): void {
+    if (!quiet) {
+      this.loading.set(true);
+      this.failed.set(false);
+    }
     this.charges
       .load()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.loading.set(false),
+        next: () => {
+          this.failed.set(false);
+          this.loading.set(false);
+        },
         error: () => {
+          if (quiet) return;
           this.failed.set(true);
           this.loading.set(false);
         },

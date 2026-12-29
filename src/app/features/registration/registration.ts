@@ -12,7 +12,7 @@ import {
 import { TitleCasePipe, DatePipe } from '@angular/common';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import {
   IMyRegistration,
   IRegistrationEntry,
@@ -21,6 +21,7 @@ import {
 } from './registration.service';
 import { MatDialog } from '@angular/material/dialog';
 import { Confirmation, confirmFirst, IConfirmationData } from '../../shared/confirmation/confirmation';
+import { keepFresh } from '../../core/live-data';
 
 interface IElectiveGroupView {
   group: string;
@@ -162,13 +163,21 @@ export class Registration implements OnInit {
 
   readonly registeredByAcheva = computed(() => this.registration()?.source === 'AUTO');
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.registrationService
+  private load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    this.loading.set(loud);
+    this.request = this.registrationService
       .me()
       .pipe(
         finalize(() => this.loading.set(false)),
@@ -176,11 +185,13 @@ export class Registration implements OnInit {
       )
       .subscribe({
         next: (resp) => this.data.set(resp.data),
-        error: () =>
+        error: () => {
+          if (!loud) return;
           this.message.set({
             kind: 'error',
             text: 'Could not load your registration.',
-          }),
+          });
+        },
       });
   }
 

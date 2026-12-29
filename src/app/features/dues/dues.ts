@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 
 import { formatNaira, toKobo } from '../../core/naira';
@@ -34,6 +35,7 @@ interface IPaymentRow {
 import { DuesService } from './services/dues.service';
 import { deadlinePassed } from '../../core/utility/deadline';
 import { grossUpForPaystack } from '../school-fees/paystack-charge';
+import { keepFresh } from '../../core/live-data';
 
 /**
  * Departmental dues — what a student owes, and how to settle it.
@@ -165,25 +167,39 @@ export class Dues implements OnInit {
     }));
   });
 
+  /** The newest request: an older answer never lands over it. */
+  private request?: Subscription;
+  /** The amount the page filled in, to tell it from one the student typed. */
+  private filledIn = '';
+
+  constructor() {
+    keepFresh(() => this.load(this.selectedSession() || undefined, true));
+  }
+
   ngOnInit(): void {
     this.load();
   }
 
-  private load(session?: string): void {
-    this.loading.set(true);
-    this.api
+  private load(session?: string, quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.api
       .standing(session)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
           this.page.set(resp.data);
           this.selectedSession.set(resp.data.session);
-          const suggested = resp.data.standing?.nextPayment?.suggestedKobo;
-          this.amountNaira.set(nairaInputValue(suggested));
+          const suggested = nairaInputValue(resp.data.standing?.nextPayment?.suggestedKobo);
+          // A refresh never writes over an amount being typed.
+          if (loud || this.amountNaira() === this.filledIn) this.amountNaira.set(suggested);
+          this.filledIn = suggested;
           this.loading.set(false);
         },
         error: (err) => {
           this.loading.set(false);
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Could not load your dues',

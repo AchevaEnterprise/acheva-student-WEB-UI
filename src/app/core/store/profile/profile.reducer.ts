@@ -1,6 +1,6 @@
 import { createReducer, on } from '@ngrx/store';
 import { IStudentProfile } from '../../models/student.model';
-import { loadProfile, saveProfile, saveProfileError } from './profile.action';
+import { clearProfile, loadProfile, saveProfile, saveProfileError } from './profile.action';
 
 export interface ProfileState {
   profile: IStudentProfile | null;
@@ -16,6 +16,8 @@ export const initialState: ProfileState = {
 
 export const profileReducer = createReducer(
   initialState,
+
+  on(clearProfile, () => initialState),
 
   // PROFILE
   on(loadProfile, (state) => ({
