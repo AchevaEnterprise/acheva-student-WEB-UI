@@ -292,3 +292,27 @@
     color: #6b7280;
   }
 }
+
+/* Phone (2026-12-26): native-app sizing — 16 px page edge, 14 px card
+   padding, flat cards, figures at an app's size. */
+@media (width <= 767px) {
+  .sreg-card {
+    padding: 14px;
+    border-color: #eef0f3;
+    border-radius: 14px;
+    box-shadow: none;
+  }
+
+  .sreg-btn {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .sreg-empty {
+    padding: 24px 12px;
+    font-size: 13px;
+  }
+}

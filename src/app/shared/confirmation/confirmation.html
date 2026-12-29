@@ -1,18 +1,16 @@
-<h2 mat-dialog-title class="flex justify-between items-center">
-  Confirmation required <br />
-</h2>
+<div class="confirm">
+  <h2 class="confirm__title">{{ data.title ?? 'Are you sure?' }}</h2>
+  @if (data.subTitle) {
+    <p class="confirm__sub">{{ data.subTitle }}</p>
+  }
+  <p class="confirm__message">{{ data.message }}</p>
 
-<mat-dialog-content>
-  <p class="acva-caption mb-8">{{ data.subTitle }}.</p>
-  <div class="grid place-content-center gap-4 text-center">
-    <app-svg [src]="'images/general/confirmation.svg'" />
-    <p>
-      {{ data.message }}
-    </p>
+  <div class="confirm__actions">
+    <app-button label="Cancel" type="outline" (clickEvent)="cancel()" />
+    <app-button
+      [label]="data.confirmLabel ?? 'Confirm'"
+      [class]="data.destructive ? 'confirm__danger' : ''"
+      (clickEvent)="confrim()"
+    />
   </div>
-</mat-dialog-content>
-
-<mat-dialog-actions class="gap-4">
-  <app-button label="Cancel" type="outline" (clickEvent)="cancel()" />
-  <app-button label="Confirm" (clickEvent)="confrim()" />
-</mat-dialog-actions>
+</div>

@@ -36,7 +36,7 @@ import {
   PasswordValidity,
   STRONG_PASSWORD,
 } from '../../components/password-validity/password-validity';
-import { ISignUp } from '../../models/auth.model';
+import { isSignUpSession, ISignUp } from '../../models/auth.model';
 import { AuthenticationService } from '../../services/auth.service';
 import { BrandService } from '../../../../core/brand/brand.service';
 import { BrandLogo } from '../../../../shared/brand-logo/brand-logo';
@@ -380,18 +380,28 @@ export class SignUp implements OnInit, OnDestroy {
         .pipe(finalize(() => this.isLoading.set(false)))
         .subscribe({
           next: (res) => {
-            if (res.status) {
+            if (!res.status) return;
+            // Sign up, then the ID photo, then the email code (2026-12-26).
+            if (isSignUpSession(res.data)) {
+              this.authService.adoptSignUpSession(res.data);
               this.toast.showNotification(
                 'success',
                 'Account Created',
-                'Enter the code we sent to your email to finish.'
+                'Next, confirm your ID. Your email code comes after.'
               );
-              // `email` too: the confirm page's "Resend" needs it, and
-              // without it the resend request was sent with no address.
-              this.router.navigate(['/auth/confirm-email'], {
-                queryParams: { accountId: (res.data as { _id: string })._id, email },
-              });
+              void this.router.navigate(['/identity']);
+              return;
             }
+            this.toast.showNotification(
+              'success',
+              'Account Created',
+              'Enter the code we sent to your email to finish.'
+            );
+            // `email` too: the confirm page's "Resend" needs it, and
+            // without it the resend request was sent with no address.
+            this.router.navigate(['/auth/confirm-email'], {
+              queryParams: { accountId: res.data._id, email },
+            });
           },
           error: (err: HttpErrorResponse) => {
             // 400/403/404/429/5xx already raise a toast in the error

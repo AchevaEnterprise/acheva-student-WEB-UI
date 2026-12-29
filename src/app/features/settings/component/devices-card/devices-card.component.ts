@@ -11,11 +11,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { filter, finalize, switchMap } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { IAccountDevice } from '../../../../core/security/device-sign-in';
 import { DevicesService } from '../../../../core/services/devices';
 import { ToastService } from '../../../../core/utility/toast.service';
-import { Confirmation } from '../../../../shared/confirmation/confirmation';
+import { confirmFirst } from '../../../../shared/confirmation/confirmation';
 import { Skeleton } from '../../../../shared/skeleton/skeleton';
 
 /**
@@ -119,11 +119,8 @@ export class DevicesCardComponent implements OnInit {
       });
   }
 
-  private confirm(message: string, subTitle: string) {
-    return this.dialog
-      .open(Confirmation, { data: { message, subTitle } })
-      .afterClosed()
-      .pipe(filter((yes): yes is true => yes === true));
+  private confirm(title: string, message: string) {
+    return confirmFirst(this.dialog, { title, message, destructive: true });
   }
 
   private refused(err: unknown): void {

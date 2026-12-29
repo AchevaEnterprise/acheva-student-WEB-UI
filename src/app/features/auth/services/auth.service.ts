@@ -21,6 +21,8 @@ import {
   ILogIn,
   IResetPassword,
   ISignUp,
+  isSignUpSession,
+  ISignUpAnswer,
   IStudentRegProfile,
 } from '../models/auth.model';
 
@@ -73,17 +75,53 @@ export class AuthenticationService {
    * the answer says a code went to their email (2026-12-20), and
    * `verifyDeviceCode` finishes the sign-in.
    */
-  public signIn(payload: ILogIn): Observable<IAPIResponse<IAuthProfile | IDeviceCodeRequired>> {
+  public signIn(
+    payload: ILogIn
+  ): Observable<IAPIResponse<IAuthProfile | IDeviceCodeRequired | ISignUpAnswer>> {
     return this.http
-      .post<IAPIResponse<IAuthProfile | IDeviceCodeRequired>>(`${this.authUrl}/students/signin`, {
-        ...payload,
-        deviceKey: deviceKey(),
-      })
+      .post<IAPIResponse<IAuthProfile | IDeviceCodeRequired | ISignUpAnswer>>(
+        `${this.authUrl}/students/signin`,
+        {
+          ...payload,
+          deviceKey: deviceKey(),
+        }
+      )
       .pipe(
         tap((resp) => {
-          if (!isDeviceCodeRequired(resp.data)) this.adoptSession(resp.data);
+          // A sign-up whose ID is not confirmed yet goes back to the ID page.
+          if (isSignUpSession(resp.data)) this.adoptSignUpSession(resp.data);
+          else if (!isDeviceCodeRequired(resp.data)) this.adoptSession(resp.data as IAuthProfile);
         })
       );
+  }
+
+  /**
+   * Store a sign-up session (2026-12-26): signed up, ID next. It opens only
+   * the ID page and has no refresh token; the email code follows the ID,
+   * and the full session comes from signing in after the code.
+   */
+  public adoptSignUpSession(data: ISignUpAnswer & { signupToken: string }): void {
+    clearStorageKeepingDevice();
+    this.setToken(data.signupToken);
+    this.activeAccount.set({
+      id: data._id,
+      email: data.email,
+      fullName: data.fullName,
+      identityRequired: true,
+      identityStatus: data.identityStatus ?? 'REQUIRED',
+      signupSession: true,
+    });
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_ACCOUNT, JSON.stringify(this.activeAccount()));
+  }
+
+  /** Leave a sign-up session for the email-code page, signed out. */
+  public leaveSignUpSession(): void {
+    const account = this.activeAccount();
+    clearStorageKeepingDevice();
+    this.activeAccount.set(null);
+    void this.router.navigate(['/auth/confirm-email'], {
+      queryParams: { accountId: account?.id, email: account?.email },
+    });
   }
 
   /** The code from the email: the session sign-in withheld (2026-12-20). */
@@ -119,8 +157,11 @@ export class AuthenticationService {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_ACCOUNT, JSON.stringify(this.activeAccount()));
   }
 
-  public signUp(payload: ISignUp): Observable<IAPIResponse<unknown>> {
-    return this.http.post<IAPIResponse<unknown>>(`${this.authUrl}/students/register`, payload);
+  public signUp(payload: ISignUp): Observable<IAPIResponse<ISignUpAnswer>> {
+    return this.http.post<IAPIResponse<ISignUpAnswer>>(
+      `${this.authUrl}/students/register`,
+      payload
+    );
   }
 
   /** An alumnus's sign-up (2026-12-21); the confirm page finishes it as a student's. */

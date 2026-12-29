@@ -165,3 +165,16 @@ $ink: #10243a;
     width: 100%;
   }
 }
+
+/* Phone (2026-12-26): native-app sizing — 16 px page edge, 14 px card
+   padding, flat cards, figures at an app's size. */
+@media (width <= 767px) {
+  :host {
+    padding: 16px;
+  }
+
+  .card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+}

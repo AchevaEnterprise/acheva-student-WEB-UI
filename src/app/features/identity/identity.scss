@@ -229,3 +229,16 @@ $border: #e5e7eb;
     padding: 24px 16px;
   }
 }
+
+/* Phone (2026-12-26): native-app sizing — 16 px page edge, 14 px card
+   padding, flat cards, figures at an app's size. */
+@media (width <= 767px) {
+  .idc {
+    padding: 16px;
+  }
+
+  .idc__card {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+}
