@@ -267,10 +267,14 @@
     </div>
 
     <div class="submit-section">
+      @if (problem(); as why) {
+        <p class="sign-up-problem acva-para-1" role="alert" data-testid="sign-up-problem">{{ why }}</p>
+      }
+
       <app-button
         class="w-full max-w-96"
         label="Create Account"
-        [disabled]="form.invalid || !!regNoProblem() || !!alumnus()?.claimed"
+        [disabled]="!!alumnus()?.claimed"
         [loading]="isLoading()"
         (clickEvent)="submitForm()"
       />

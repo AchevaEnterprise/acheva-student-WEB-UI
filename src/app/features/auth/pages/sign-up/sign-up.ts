@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
-import { Router, RouterLink } from '@angular/router';
+import { NavigationExtras, Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { debounceTime, distinctUntilChanged, finalize, Subscription, tap } from 'rxjs';
 import { IDepartment, IFaculty, ISchool, LevelsEnum } from '../../../../core/models/school.model';
@@ -38,6 +38,7 @@ import {
 } from '../../components/password-validity/password-validity';
 import { isSignUpSession, ISignUp } from '../../models/auth.model';
 import { AuthenticationService } from '../../services/auth.service';
+import { signUpProblem, unfinishedSignUp } from '../../utils/sign-up-problem';
 import { BrandService } from '../../../../core/brand/brand.service';
 import { BrandLogo } from '../../../../shared/brand-logo/brand-logo';
 import { BrandFooter } from '../../../../shared/brand-footer/brand-footer';
@@ -76,6 +77,8 @@ export class SignUp implements OnInit, OnDestroy {
 
   isLoading = signal(false);
   loadingProfile = signal(false);
+  /** Why the last try did not go through; stays above the button until the next. */
+  readonly problem = signal<string | null>(null);
 
   schoolsOptions = signal<ISchool[]>([]);
   facultiesOptions = signal<IFaculty[]>([]);
@@ -215,6 +218,9 @@ export class SignUp implements OnInit, OnDestroy {
 
   getFaculties(event: MatSelectChange) {
     const schoolId = event.value as string;
+    // A number typed before the school was chosen is looked up now.
+    const regNo = this.form.controls['registrationNumber'].value;
+    if (regNo) this.getStudentInfoByRegNo(regNo, schoolId);
     this.store.dispatch(loadFaculties({ schoolId }));
     this.sub.add(
       this.store.select(facultiesSelector).subscribe({
@@ -249,7 +255,8 @@ export class SignUp implements OnInit, OnDestroy {
         .subscribe({
           next: (regNo) => {
             const school = this.form.controls['school'].value;
-            this.getStudentInfoByRegNo(regNo, school);
+            // No school yet: `getFaculties` looks it up once there is one.
+            if (school) this.getStudentInfoByRegNo(regNo, school);
           },
         })
     );
@@ -257,6 +264,7 @@ export class SignUp implements OnInit, OnDestroy {
 
   getStudentInfoByRegNo(regNo: string, school: string) {
     this.loadingProfile.set(true);
+    this.problem.set(null);
     this.authService
       .getStudentProfileByRegNo(regNo, school)
       .pipe(finalize(() => this.loadingProfile.set(false)))
@@ -305,6 +313,13 @@ export class SignUp implements OnInit, OnDestroy {
             this.form.controls['department'].enable();
           }
         },
+        // Silent before: the details simply never filled in.
+        error: () => {
+          if (!regNo) return;
+          this.problem.set(
+            'Acheva could not look up your registration number. Check it and your connection, then type it again.'
+          );
+        },
       });
   }
 
@@ -322,9 +337,22 @@ export class SignUp implements OnInit, OnDestroy {
     return idOf(department1) === idOf(department2);
   }
 
+  /** The first thing still to put right before the form can be sent, or null. */
+  private unfinished(): string | null {
+    return this.regNoProblem() ?? unfinishedSignUp(this.form.controls);
+  }
+
   submitForm() {
     // A double-click lands both clicks before the button re-renders disabled.
     if (this.isLoading()) return;
+    // The button takes a press on an unfinished form and says what is left:
+    // switched off, it looked ready and did nothing (2026-12-29).
+    // Like the details page, the boxes to correct are outlined too.
+    this.problem.set(this.unfinished());
+    if (this.problem()) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const {
       fullname,
       email,
@@ -380,7 +408,10 @@ export class SignUp implements OnInit, OnDestroy {
         .pipe(finalize(() => this.isLoading.set(false)))
         .subscribe({
           next: (res) => {
-            if (!res.status) return;
+            if (!res.status) {
+              this.problem.set(signUpProblem(null));
+              return;
+            }
             // Sign up, then the ID photo, then the email code (2026-12-26).
             if (isSignUpSession(res.data)) {
               this.authService.adoptSignUpSession(res.data);
@@ -389,7 +420,7 @@ export class SignUp implements OnInit, OnDestroy {
                 'Account Created',
                 'Next, confirm your ID. Your email code comes after.'
               );
-              void this.router.navigate(['/identity']);
+              void this.openPage(['/identity']);
               return;
             }
             this.toast.showNotification(
@@ -399,12 +430,13 @@ export class SignUp implements OnInit, OnDestroy {
             );
             // `email` too: the confirm page's "Resend" needs it, and
             // without it the resend request was sent with no address.
-            this.router.navigate(['/auth/confirm-email'], {
+            void this.openPage(['/auth/confirm-email'], {
               queryParams: { accountId: res.data._id, email },
             });
           },
           error: (err: HttpErrorResponse) => {
-            // 400/403/404/429/5xx already raise a toast in the error
+            this.problem.set(signUpProblem(err));
+            // 400/403/404/429/500 already raise a toast in the error
             // interceptor; repeating it here replaced that one with raw
             // server text ("ThrottlerException: Too Many Requests").
             if (err.status !== HttpStatusCode.Conflict) return;
@@ -439,17 +471,21 @@ export class SignUp implements OnInit, OnDestroy {
         .pipe(finalize(() => this.isLoading.set(false)))
         .subscribe({
           next: (res) => {
-            if (!res.status) return;
+            if (!res.status) {
+              this.problem.set(signUpProblem(null));
+              return;
+            }
             this.toast.showNotification(
               'success',
               'Account Created',
               'Enter the code we sent to your email to finish.'
             );
-            this.router.navigate(['/auth/confirm-email'], {
+            void this.openPage(['/auth/confirm-email'], {
               queryParams: { accountId: (res.data as { _id: string })._id, email: form.email },
             });
           },
           error: (err: HttpErrorResponse) => {
+            this.problem.set(signUpProblem(err));
             if (err.status !== HttpStatusCode.Conflict) return;
             this.toast.showNotification(
               'error',
@@ -459,6 +495,25 @@ export class SignUp implements OnInit, OnDestroy {
           },
         })
     );
+  }
+
+  /**
+   * Opens the next step. A tab opened before a release can ask for a page
+   * file that is no longer there: the router then stayed on this form with
+   * the account already made. Loading the address afresh gets the new files,
+   * and the session is already stored.
+   */
+  private async openPage(commands: string[], extras?: NavigationExtras): Promise<void> {
+    try {
+      await this.router.navigate(commands, extras);
+    } catch {
+      this.loadPage(this.router.serializeUrl(this.router.createUrlTree(commands, extras)));
+    }
+  }
+
+  /** A full page load; its own method so a test can stand in for it. */
+  protected loadPage(url: string): void {
+    window.location.assign(url);
   }
 
   ngOnDestroy(): void {
