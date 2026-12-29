@@ -35,12 +35,13 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideHttpClient(
       withInterceptors([
+        // First, so a save or a refresh counts once, after any retry or renewed session.
+        liveInterceptor,
         errorHandlerInterceptor,
         retryInterceptor,
         authInterceptor,
-        liveInterceptor,
         payloadInterceptor,
-      ])
+      ]),
     ),
     provideStore({
       profile: profileReducer,
