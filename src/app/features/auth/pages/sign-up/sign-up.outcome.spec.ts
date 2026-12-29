@@ -2,12 +2,14 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControl, Validators } from '@angular/forms';
+import { MatSelectChange } from '@angular/material/select';
 import { provideRouter, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../../../core/utility/toast.service';
 import { AuthenticationService } from '../../services/auth.service';
-import { signUpProblem } from '../../utils/sign-up-problem';
+import { signUpProblem, unfinishedSignUp } from '../../utils/sign-up-problem';
 import { SignUp } from './sign-up';
 
 /**
@@ -21,12 +23,14 @@ describe('Sign up: what follows Create Account', () => {
   let loadPage: jasmine.Spy;
   let adopt: jasmine.Spy;
   let signUp: jasmine.Spy;
+  let lookUp: jasmine.Spy;
 
   const session = { _id: 's1', email: 'ada@example.com', fullName: 'Ada Obi', signupToken: 't' };
 
   async function setup(answer: Observable<unknown>) {
     signUp = jasmine.createSpy('signUp').and.returnValue(answer);
     adopt = jasmine.createSpy('adoptSignUpSession');
+    lookUp = jasmine.createSpy('getStudentProfileByRegNo').and.returnValue(of({ data: null }));
     await TestBed.configureTestingModule({
       imports: [SignUp],
       providers: [
@@ -36,12 +40,30 @@ describe('Sign up: what follows Create Account', () => {
         provideHttpClientTesting(),
         { provide: Store, useValue: { dispatch: () => undefined, select: () => of([]) } },
         { provide: ToastService, useValue: { showNotification: () => undefined } },
-        { provide: AuthenticationService, useValue: { signUp, adoptSignUpSession: adopt } },
+        {
+          provide: AuthenticationService,
+          useValue: { signUp, adoptSignUpSession: adopt, getStudentProfileByRegNo: lookUp },
+        },
       ],
     }).compileComponents();
 
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(SignUp);
+    fixture.componentInstance.form.patchValue(
+      {
+        fullname: 'Ada Obi',
+        email: 'ada@example.com',
+        registrationNumber: '20171048835',
+        school: 'school1',
+        faculty: 'faculty1',
+        department: 'department1',
+        admissionYear: '2017',
+        level: '100',
+        password: 'Str0ng!pass',
+        confirm_password: 'Str0ng!pass',
+      },
+      { emitEvent: false }
+    );
     loadPage = spyOn(
       fixture.componentInstance as unknown as { loadPage(url: string): void },
       'loadPage'
@@ -53,6 +75,9 @@ describe('Sign up: what follows Create Account', () => {
     fixture.componentInstance.submitForm();
     await fixture.whenStable();
   }
+
+  const button = (): HTMLButtonElement =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('app-button button')!;
 
   const shown = (): string | null =>
     (fixture.nativeElement as HTMLElement)
@@ -105,6 +130,29 @@ describe('Sign up: what follows Create Account', () => {
     expect(shown()).toBe(message);
   });
 
+  it('says what is left when the form is not finished', async () => {
+    await setup(of({ status: true, data: session }));
+    fixture.componentInstance.form.patchValue({ email: 'ada@' });
+    await fixture.whenStable();
+
+    expect(button().disabled).toBeFalse();
+    button().click();
+    await fixture.whenStable();
+
+    expect(shown()).toBe('Enter a valid email address.');
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('looks up a number typed before the school was chosen', async () => {
+    await setup(of({ status: true, data: session }));
+    lookUp.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    fixture.componentInstance.getFaculties({ value: 'school2' } as MatSelectChange);
+    await fixture.whenStable();
+
+    expect(lookUp).toHaveBeenCalledOnceWith('20171048835', 'school2');
+    expect(shown()).toContain('could not look up your registration number');
+  });
+
   it('clears the reason on the next try', async () => {
     await setup(throwError(() => new HttpErrorResponse({ status: 503 })));
     await create();
@@ -137,5 +185,19 @@ describe('signUpProblem', () => {
   it('has an answer for an error that is not from the server', () => {
     expect(signUpProblem(new Error('decrypt'))).toBeTruthy();
     expect(http(409)).toBeTruthy();
+  });
+});
+
+describe('unfinishedSignUp', () => {
+  const box = (value: string | null) => new FormControl(value, Validators.required);
+
+  it('names the first empty box from the top', () => {
+    expect(unfinishedSignUp({ level: box(null), fullname: box('') })).toBe('Enter your full name.');
+  });
+
+  it('passes over a box filled from the roll and switched off', () => {
+    const level = box(null);
+    level.disable();
+    expect(unfinishedSignUp({ level })).toBeNull();
   });
 });

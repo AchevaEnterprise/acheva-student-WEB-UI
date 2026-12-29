@@ -38,7 +38,7 @@ import {
 } from '../../components/password-validity/password-validity';
 import { isSignUpSession, ISignUp } from '../../models/auth.model';
 import { AuthenticationService } from '../../services/auth.service';
-import { signUpProblem } from '../../utils/sign-up-problem';
+import { signUpProblem, unfinishedSignUp } from '../../utils/sign-up-problem';
 import { BrandService } from '../../../../core/brand/brand.service';
 import { BrandLogo } from '../../../../shared/brand-logo/brand-logo';
 import { BrandFooter } from '../../../../shared/brand-footer/brand-footer';
@@ -218,6 +218,9 @@ export class SignUp implements OnInit, OnDestroy {
 
   getFaculties(event: MatSelectChange) {
     const schoolId = event.value as string;
+    // A number typed before the school was chosen is looked up now.
+    const regNo = this.form.controls['registrationNumber'].value;
+    if (regNo) this.getStudentInfoByRegNo(regNo, schoolId);
     this.store.dispatch(loadFaculties({ schoolId }));
     this.sub.add(
       this.store.select(facultiesSelector).subscribe({
@@ -252,7 +255,8 @@ export class SignUp implements OnInit, OnDestroy {
         .subscribe({
           next: (regNo) => {
             const school = this.form.controls['school'].value;
-            this.getStudentInfoByRegNo(regNo, school);
+            // No school yet: `getFaculties` looks it up once there is one.
+            if (school) this.getStudentInfoByRegNo(regNo, school);
           },
         })
     );
@@ -260,6 +264,7 @@ export class SignUp implements OnInit, OnDestroy {
 
   getStudentInfoByRegNo(regNo: string, school: string) {
     this.loadingProfile.set(true);
+    this.problem.set(null);
     this.authService
       .getStudentProfileByRegNo(regNo, school)
       .pipe(finalize(() => this.loadingProfile.set(false)))
@@ -308,6 +313,13 @@ export class SignUp implements OnInit, OnDestroy {
             this.form.controls['department'].enable();
           }
         },
+        // Silent before: the details simply never filled in.
+        error: () => {
+          if (!regNo) return;
+          this.problem.set(
+            'Acheva could not look up your registration number. Check it and your connection, then type it again.'
+          );
+        },
       });
   }
 
@@ -325,10 +337,22 @@ export class SignUp implements OnInit, OnDestroy {
     return idOf(department1) === idOf(department2);
   }
 
+  /** The first thing still to put right before the form can be sent, or null. */
+  private unfinished(): string | null {
+    return this.regNoProblem() ?? unfinishedSignUp(this.form.controls);
+  }
+
   submitForm() {
     // A double-click lands both clicks before the button re-renders disabled.
     if (this.isLoading()) return;
-    this.problem.set(null);
+    // The button takes a press on an unfinished form and says what is left:
+    // switched off, it looked ready and did nothing (2026-12-29).
+    // Like the details page, the boxes to correct are outlined too.
+    this.problem.set(this.unfinished());
+    if (this.problem()) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const {
       fullname,
       email,

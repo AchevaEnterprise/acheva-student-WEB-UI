@@ -1,4 +1,5 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { AbstractControl } from '@angular/forms';
 
 const NOT_FINISHED =
   'Acheva could not finish creating your account. Please try again with the same details in a moment.';
@@ -29,4 +30,33 @@ export function signUpProblem(error: unknown): string {
   const message: unknown = error.error?.message;
   const text = Array.isArray(message) ? message.join('. ') : message;
   return typeof text === 'string' && text.trim() ? text : NOT_FINISHED;
+}
+
+/** The form's boxes in the order they stand, and what to say when one is empty. */
+const BOXES: readonly (readonly [name: string, empty: string])[] = [
+  ['school', 'Select your school.'],
+  ['registrationNumber', 'Enter your registration number.'],
+  ['fullname', 'Enter your full name.'],
+  ['email', 'Enter your email address.'],
+  ['faculty', 'Select your faculty.'],
+  ['department', 'Select your department.'],
+  ['admissionYear', 'Select your admission year.'],
+  ['level', 'Select your level.'],
+  ['password', 'Create a password.'],
+  ['confirm_password', 'Confirm your password.'],
+];
+
+/** The first box that keeps the form from being sent, in words, or null when none does. */
+export function unfinishedSignUp(controls: Record<string, AbstractControl>): string | null {
+  for (const [name, empty] of BOXES) {
+    const control = controls[name];
+    // A box filled from the roll is switched off, and is never `invalid`.
+    if (!control?.invalid) continue;
+    if (control.hasError('email')) return 'Enter a valid email address.';
+    if (control.hasError('pattern')) {
+      return 'Your password needs 8 to 50 characters, with a capital letter, a small letter, a number and a symbol.';
+    }
+    return empty;
+  }
+  return null;
 }

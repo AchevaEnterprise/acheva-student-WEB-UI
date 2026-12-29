@@ -274,7 +274,7 @@
       <app-button
         class="w-full max-w-96"
         label="Create Account"
-        [disabled]="form.invalid || !!regNoProblem() || !!alumnus()?.claimed"
+        [disabled]="!!alumnus()?.claimed"
         [loading]="isLoading()"
         (clickEvent)="submitForm()"
       />
