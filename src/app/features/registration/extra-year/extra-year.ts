@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 
 import { ToastService } from '../../../core/utility/toast.service';
@@ -15,6 +16,7 @@ import { Skeleton } from '../../../shared/skeleton/skeleton';
 import { IBorrowableCourse, IExtraYearOptions, RegistrationService } from '../registration.service';
 import { MatDialog } from '@angular/material/dialog';
 import { confirmFirst } from '../../../shared/confirmation/confirmation';
+import { keepFresh } from '../../../core/live-data';
 
 /** A semester's worth of the proposal, as the page has to present it. */
 interface ISemesterPlan {
@@ -150,8 +152,21 @@ export class ExtraYear implements OnInit {
       this.plan().every((p) => p.short === 0 && p.over === 0)
   );
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
-    this.api
+    this.load();
+  }
+
+  /** A refresh brings new options in; the ticks and the session stay. */
+  private load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    this.request = this.api
       .extraYearOptions()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -161,6 +176,7 @@ export class ExtraYear implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
+          if (!loud) return;
           /**
            * A student who is not in extra year is not an error case — the
            * server says so with a 400 and the page should explain it
@@ -212,9 +228,10 @@ export class ExtraYear implements OnInit {
      */
     const courseIds = [
       ...options.mustRetake.map((c) => c.courseId),
-      ...Object.entries(this.picked())
-        .filter(([, on]) => on)
-        .map(([id]) => id),
+      // Only what is still offered: a refresh may have taken one away.
+      ...this.canBorrow()
+        .filter((course) => this.isPicked(course))
+        .map((course) => course.courseId),
     ];
 
     confirmFirst(this.dialog, { title: 'Send this extra year to your Course Advisor?', message: `You are asking to register for ${session} with ${courseIds.length} ${courseIds.length === 1 ? 'course' : 'courses'}. You are registered once your Course Advisor approves it.`, confirmLabel: 'Send' }).subscribe(() => {

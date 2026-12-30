@@ -9,12 +9,12 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { RouterLink } from '@angular/router';
 
 import { formatNaira, toKobo } from '../../../core/naira';
 import { MoneyInputDirective } from '../../../core/directives/money-input.directive';
 import { ToastService } from '../../../core/utility/toast.service';
-import { PaymentHoldsService } from '../../../core/services/payment-holds';
 import {
   IPaymentSuccessDetail,
   IPaymentSuccessStanding,
@@ -27,6 +27,7 @@ import { SchoolFeesService } from '../services/school-fees.service';
 import { BrandService } from '../../../core/brand/brand.service';
 import { MatDialog } from '@angular/material/dialog';
 import { confirmFirst } from '../../../shared/confirmation/confirmation';
+import { keepFresh } from '../../../core/live-data';
 
 type ReceiptField = 'schoolFeeReceipt' | 'remitaReceipt';
 
@@ -62,7 +63,6 @@ export class ReceiptUpload implements OnInit, OnDestroy {
   protected readonly brand = inject(BrandService);
   private readonly api = inject(SchoolFeesService);
   private readonly toast = inject(ToastService);
-  private readonly holds = inject(PaymentHoldsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
 
@@ -175,13 +175,28 @@ export class ReceiptUpload implements OnInit, OnDestroy {
       this.declared()
   );
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load());
+  }
+
   ngOnInit(): void {
-    this.api
+    this.load();
+  }
+
+  /**
+   * Where the fees stand: for the form, or once a receipt is in, for the
+   * success page. What is typed and the chosen files are not touched.
+   */
+  private load(): void {
+    this.request?.unsubscribe();
+    this.request = this.api
       .mine()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
-          this.page.set(resp.data);
+          (this.uploaded() ? this.after : this.page).set(resp.data);
           this.loading.set(false);
         },
         error: () => this.loading.set(false),
@@ -284,16 +299,8 @@ export class ReceiptUpload implements OnInit, OnDestroy {
             this.saving.set(false);
             this.uploaded.set(resp.data);
             window.scrollTo({ top: 0 });
-            // A receipt that clears an overdue deadline opens a locked portal now.
-            this.holds
-              .refresh()
-              .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe({ error: () => undefined });
-            // Where the fees stand now, and what the receipt opened.
-            this.api
-              .mine()
-              .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe({ next: (page) => this.after.set(page.data), error: () => undefined });
+            // The save refreshes the rest (see LiveData): where the fees stand
+            // now, and a locked portal that this receipt opens.
           },
           error: (err) => {
             this.saving.set(false);

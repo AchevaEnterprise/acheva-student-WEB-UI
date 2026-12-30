@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 
 import { formatNaira, toKobo } from '../../core/naira';
 import { MoneyInputDirective } from '../../core/directives/money-input.directive';
@@ -23,6 +23,7 @@ import { SchoolFeesService } from './services/school-fees.service';
 import { deadlinePassed } from '../../core/utility/deadline';
 import { ResultsAccessService } from '../../core/services/results-access';
 import { BrandService } from '../../core/brand/brand.service';
+import { keepFresh } from '../../core/live-data';
 
 /** The least share of the fee one payment may be — the server's rule too. */
 const MIN_PAYMENT_PERCENT = 30;
@@ -250,31 +251,50 @@ export class SchoolFees implements OnInit {
 
   readonly optionMissing = computed(() => /choose your option/i.test(this.page()?.reason ?? ''));
 
+  /** The newest request: an older answer never lands over it. */
+  private request?: Subscription;
+  /** The amount the page filled in, to tell it from one the student typed. */
+  private filledIn = '';
+
+  constructor() {
+    keepFresh(() => {
+      this.load(true);
+      if (this.fromResults()) this.checkResults();
+    });
+  }
+
   ngOnInit(): void {
     this.load();
     // Opened from a link or a reload: ask, so the line is never stale.
-    if (this.fromResults() && !this.resultsAccess.access()) {
-      this.resultsAccess
-        .check()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ error: () => undefined });
-    }
+    if (this.fromResults() && !this.resultsAccess.access()) this.checkResults();
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.api
+  private checkResults(): void {
+    this.resultsAccess
+      .check()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined });
+  }
+
+  private load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.api
       .mine()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
           this.page.set(resp.data);
-          const suggested = resp.data.standing?.nextPayment?.suggestedKobo;
-          this.amountNaira.set(nairaInputValue(suggested));
+          const suggested = nairaInputValue(resp.data.standing?.nextPayment?.suggestedKobo);
+          // A refresh never writes over an amount being typed.
+          if (loud || this.amountNaira() === this.filledIn) this.amountNaira.set(suggested);
+          this.filledIn = suggested;
           this.loading.set(false);
         },
         error: (err) => {
           this.loading.set(false);
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Could not load your school fees',

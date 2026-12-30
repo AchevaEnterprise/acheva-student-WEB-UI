@@ -18,8 +18,6 @@ import { IAPIResponse } from '../../../core/models/api-response.model';
 import { formatNaira } from '../../../core/naira';
 import { profileSelector } from '../../../core/store/profile/profile.selector';
 import { ToastService } from '../../../core/utility/toast.service';
-import { PaymentHoldsService } from '../../../core/services/payment-holds';
-import { ServiceChargeService } from '../../../core/services/service-charge';
 import { MenuStandIn } from '../../../core/services/menu-stand-in';
 import {
   IPaymentSuccessDetail,
@@ -33,6 +31,7 @@ import { IPaymentReceipt } from '../../payment-history/models/payment.model';
 import { PaymentsService } from '../../payment-history/services/payments.service';
 import { ISchoolFeesPage } from '../../school-fees/models/school-fees.model';
 import { SchoolFeesService } from '../../school-fees/services/school-fees.service';
+import { LiveData, keepFresh } from '../../../core/live-data';
 
 interface IVerifiedPayment {
   readonly reference: string;
@@ -80,8 +79,7 @@ export class PaymentComplete implements OnInit {
   private readonly schoolFees = inject(SchoolFeesService);
   private readonly exporter = inject(ReceiptExportService);
   private readonly toast = inject(ToastService);
-  private readonly holds = inject(PaymentHoldsService);
-  private readonly serviceCharge = inject(ServiceChargeService);
+  private readonly live = inject(LiveData);
   private readonly menu = inject(MenuStandIn);
   private readonly profile = inject(Store).selectSignal(profileSelector);
 
@@ -229,6 +227,10 @@ export class PaymentComplete implements OnInit {
       if (this.payment()) this.menu.set(SUCCESS_PATH, this.payPage().route);
     });
     this.destroyRef.onDestroy(() => this.menu.clear(SUCCESS_PATH));
+    // Still waiting on Paystack: coming back to the tab asks again.
+    keepFresh(() => {
+      if (this.payment()?.status === 'PENDING') this.verify();
+    });
   }
 
   ngOnInit(): void {
@@ -282,11 +284,9 @@ export class PaymentComplete implements OnInit {
 
   /** The receipt — and, for school fees, what the payment opened. */
   private loadDetails(): void {
-    // A payment that clears an overdue deadline opens a locked portal now.
-    this.holds
-      .refresh()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => undefined });
+    // Confirmed by a read, so nothing else announces it: the menu, a locked
+    // portal, held results and the service charge all follow a payment.
+    this.live.changed();
 
     this.payments
       .receipt(this.reference())
@@ -299,9 +299,6 @@ export class PaymentComplete implements OnInit {
         // The payment is confirmed either way; the page still says so.
         error: () => this.checking.set(false),
       });
-
-    // The Service Charge page and its menu item read this.
-    if (this.isServiceCharge()) this.serviceCharge.refresh();
 
     if (this.isSchoolFees()) {
       this.schoolFees

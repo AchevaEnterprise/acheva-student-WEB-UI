@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, Subscription } from 'rxjs';
 import { LevelsEnum, SemesterEnum } from '../../core/models/school.model';
 import { IResult, IStudentResult } from '../../core/models/student.model';
 import { StudentService } from '../../core/services/student';
@@ -17,6 +17,7 @@ import { ResultView } from './components/result-view/result-view';
 import { IResultSessions, ResultsList } from './components/results-list/results-list';
 import { ViewportService } from '../../core/services/viewport';
 import { levelLabel } from '../../core/utility/standing-label';
+import { keepFresh } from '../../core/live-data';
 
 export interface IStudentResultSemesterRecords {
   firstSemsterResult: IStudentResult | null;
@@ -45,6 +46,10 @@ export class Results {
   ];
 
   constructor() {
+    // Only once a level is open: before that there is nothing to read again.
+    keepFresh(() => {
+      if (this.filter().session) this.getResult(true);
+    });
     this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
       const level = params.get('level');
       const session = params.get('session');
@@ -72,14 +77,18 @@ export class Results {
   });
 
   loading = signal(false);
+  /** The newest request: an older answer never lands over it. */
+  private request?: Subscription;
 
   filter = signal({
     session: '',
     level: LevelsEnum.YEAR_ONE,
   });
 
-  getResult() {
-    this.loading.set(true);
+  getResult(quiet = false) {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    this.loading.set(loud);
     const { session, level } = this.filter();
 
     const semesterResults = [
@@ -87,7 +96,7 @@ export class Results {
       this.studentService.getResults(level, session, SemesterEnum.SECOND),
     ];
 
-    forkJoin(semesterResults)
+    this.request = forkJoin(semesterResults)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ([firstSemesterResult, secondSemesterResult]) => {
@@ -95,9 +104,11 @@ export class Results {
           // for the 2nd semester used to open on an empty 1st-semester sheet
           // ("No records exist…"), and the semester label kept whatever the
           // previous level had shown.
-          const openSecond =
-            !firstSemesterResult.data.results?.length &&
-            !!secondSemesterResult.data.results?.length;
+          // A refresh stays on the semester being read, while it has results.
+          const first = !!firstSemesterResult.data.results?.length;
+          const second = !!secondSemesterResult.data.results?.length;
+          const reading = !loud && this.semester() === SemesterEnum.SECOND;
+          const openSecond = second && (!first || reading);
           const shown = openSecond ? secondSemesterResult.data : firstSemesterResult.data;
           this.GPA.set(shown.gpa);
           this.preview.set(shown.results);
@@ -109,6 +120,8 @@ export class Results {
             secondSemesterResult: secondSemesterResult.data,
           });
         },
+        // The interceptor says why, or keeps quiet for a refresh.
+        error: () => undefined,
       });
   }
 

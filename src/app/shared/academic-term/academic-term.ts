@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { AcademicTermService } from '../../core/services/academic-term';
 import { Skeleton } from '../skeleton/skeleton';
 import { BrandService } from '../../core/brand/brand.service';
+import { keepFresh } from '../../core/live-data';
 
 /**
  * "2026/2027 session · First semester" — on every dashboard, so nobody has
@@ -21,6 +22,10 @@ export class AcademicTerm implements OnInit {
   protected readonly brand = inject(BrandService);
   private readonly academicTerm = inject(AcademicTermService);
   readonly term = this.academicTerm.term;
+
+  constructor() {
+    keepFresh(() => this.academicTerm.load());
+  }
 
   ngOnInit(): void {
     this.academicTerm.load();

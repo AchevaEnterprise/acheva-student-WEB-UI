@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Store } from '@ngrx/store';
 
@@ -22,6 +23,7 @@ import { ReceiptExportService } from './export/receipt-export.service';
 import { IPaymentReceipt, IPaymentRow, PaymentStatus } from './models/payment.model';
 import { PaymentsService } from './services/payments.service';
 import { BrandService } from '../../core/brand/brand.service';
+import { keepFresh } from '../../core/live-data';
 
 /**
  * Payments, and the receipt for each one.
@@ -82,6 +84,12 @@ export class PaymentHistory implements OnInit, OnDestroy {
   /** The university name, for the document's "on behalf of" line. */
   private readonly institution = computed(() => this.profile()?.student?.school?.name ?? '');
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
   }
@@ -90,15 +98,18 @@ export class PaymentHistory implements OnInit, OnDestroy {
     this.revokePreview();
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.api
+  private load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) this.loading.set(true);
+    this.request = this.api
       .history()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {
           this.rows.set(resp.data.items);
           this.loading.set(false);
+          if (this.keepOpen(resp.data.items)) return;
 
           // Open the newest receipt straight away: a student arriving from a
           // payment is here for the one they just made, and making them click
@@ -108,6 +119,7 @@ export class PaymentHistory implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.loading.set(false);
+          if (!loud) return;
           this.toast.showNotification(
             'error',
             'Could not load your payments',
@@ -115,6 +127,23 @@ export class PaymentHistory implements OnInit, OnDestroy {
           );
         },
       });
+  }
+
+  /**
+   * A refresh leaves the payment being read open, with its newest status.
+   * Its receipt is fetched only when it has just become available.
+   */
+  private keepOpen(rows: IPaymentRow[]): boolean {
+    const open = this.selected();
+    const now = open && rows.find((row) => row.reference === open.reference);
+    if (!now) return false;
+    if (now.receiptAvailable && !open.receiptAvailable) {
+      this.selected.set(null);
+      this.select(now);
+    } else {
+      this.selected.set(now);
+    }
+    return true;
   }
 
   select(row: IPaymentRow): void {

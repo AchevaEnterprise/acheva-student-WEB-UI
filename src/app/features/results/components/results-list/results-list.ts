@@ -1,7 +1,8 @@
 import { OverlayModule } from '@angular/cdk/overlay';
 import { NgClass } from '@angular/common';
-import { Component, computed, inject, OnInit, output, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { Component, computed, DestroyRef, inject, OnInit, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, Subscription } from 'rxjs';
 import { LevelsEnum } from '../../../../core/models/school.model';
 import { levelLabel } from '../../../../core/utility/standing-label';
 import { IResultEntry } from '../../../../core/models/student.model';
@@ -12,6 +13,7 @@ import { Svg } from '../../../../shared/svg/svg';
 import { AuthenticationService } from '../../../auth/services/auth.service';
 import { FeaturesService } from '../../../../core/features/features.service';
 import { TranscriptDownload } from '../../../transcript/components/transcript-download/transcript-download';
+import { keepFresh } from '../../../../core/live-data';
 
 export interface IResultSessions {
   level: LevelsEnum;
@@ -34,12 +36,14 @@ export class ResultsList implements OnInit {
   private readonly authService = inject(AuthenticationService);
   private readonly studentService = inject(StudentService);
   private readonly features = inject(FeaturesService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** The academic record download, where the university offers it (white-label §7). */
   readonly transcriptsOn = computed(() => this.features.allows('transcripts'));
   viewSessionResultEvent = output<IResultSessions>();
 
   loading = signal(false);
+  private request?: Subscription;
   isOpen = signal(false);
 
   sessionsList = signal<IResultSessions[]>([
@@ -112,30 +116,37 @@ export class ResultsList implements OnInit {
     this.viewSessionResultEvent.emit(session);
   }
 
+  constructor() {
+    keepFresh(() => this.getResultBySessions(true));
+  }
+
   ngOnInit(): void {
     this.getResultBySessions();
   }
 
-  getResultBySessions() {
-    this.loading.set(true);
-    this.studentService
+  getResultBySessions(quiet = false) {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    this.loading.set(loud);
+    this.request = this.studentService
       .getResultsBySessions()
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (resp) => {
-          this.sessionsList.update((sessionsList: IResultSessions[]) => {
-            for (const session of sessionsList) {
-              for (const sesionResp of resp.data) {
-                if (sesionResp.level === session.level) {
-                  session.session = sesionResp.session;
-                  session.entries = sesionResp.entries;
-                  session.active = true;
-                }
-              }
-            }
-            return sessionsList;
-          });
+          // New rows, so the list draws again when a refresh brings a level in.
+          this.sessionsList.update((levels) =>
+            levels.map((row) => {
+              const sent = resp.data.filter((session) => session.level === row.level).at(-1);
+              return sent
+                ? { ...row, session: sent.session, entries: sent.entries, active: true }
+                : { ...row, entries: [], active: false };
+            })
+          );
         },
+        error: () => undefined,
       });
   }
 

@@ -11,12 +11,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, Subscription, switchMap } from 'rxjs';
 import { IAccountDevice } from '../../../../core/security/device-sign-in';
 import { DevicesService } from '../../../../core/services/devices';
 import { ToastService } from '../../../../core/utility/toast.service';
 import { confirmFirst } from '../../../../shared/confirmation/confirmation';
 import { Skeleton } from '../../../../shared/skeleton/skeleton';
+import { keepFresh } from '../../../../core/live-data';
 
 /**
  * Devices (2026-12-20): the browsers on this account, the one in use first.
@@ -43,19 +44,32 @@ export class DevicesCardComponent implements OnInit {
   readonly busy = signal<string | null>(null);
   readonly others = computed(() => (this.devices() ?? []).filter((d) => !d.current).length);
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
   }
 
-  load(): void {
-    this.failed.set(false);
-    this.devices.set(null);
-    this.devicesApi
+  load(quiet = false): void {
+    this.request?.unsubscribe();
+    if (!quiet) {
+      this.failed.set(false);
+      this.devices.set(null);
+    }
+    this.request = this.devicesApi
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res) => this.devices.set(res.data ?? []),
+        next: (res) => {
+          this.failed.set(false);
+          this.devices.set(res.data ?? []);
+        },
         error: () => {
+          if (quiet && this.devices()) return;
           this.devices.set([]);
           this.failed.set(true);
         },

@@ -43,7 +43,8 @@ import { DuesService } from '../dues/services/dues.service';
 import { ISegmentSwitcher } from '../../shared/segment-switcher/segment-switcher';
 import { Activity } from './components/activity/activity';
 import { FeaturesService } from '../../core/features/features.service';
-import { EMPTY, switchMap } from 'rxjs';
+import { EMPTY, Subscription, switchMap } from 'rxjs';
+import { keepFresh } from '../../core/live-data';
 
 @Component({
   selector: 'app-dashboard',
@@ -194,10 +195,20 @@ export class Dashboard implements OnInit {
   loadingAnalytics = signal(true);
   loadingChart = signal(true);
 
+  /** The newest requests: an older answer never lands over a newer one. */
+  private figures?: Subscription;
+  private chartRequest?: Subscription;
+  /** The semester the chart shows. */
+  private chartSemester = SemesterEnum.FIRST;
+
   /** The department + level the figures on screen were loaded for. */
   private loadedFor: string | null = null;
 
   constructor() {
+    keepFresh(() => {
+      this.getAnalytics(true);
+      this.getPerformance(this.chartSemester, true);
+    });
     /**
      * Reload the figures when the student's department or level changes
      * under them — a transfer taking effect while the dashboard is open.
@@ -212,7 +223,7 @@ export class Dashboard implements OnInit {
       untracked(() => {
         if (this.loadedFor !== null && this.loadedFor !== placement) {
           this.getAnalytics();
-          this.getPerformance();
+          this.getPerformance(this.chartSemester);
         }
         this.loadedFor = placement;
       });
@@ -261,9 +272,13 @@ export class Dashboard implements OnInit {
     this.getActivities();
   }
 
-  getAnalytics() {
-    this.loadingAnalytics.set(true);
-    this.studentService
+  getAnalytics(quiet = false) {
+    const loud = !quiet || this.loadingAnalytics();
+    // Both in one container: dropping it drops the two requests together.
+    this.figures?.unsubscribe();
+    this.figures = new Subscription();
+    if (loud) this.loadingAnalytics.set(true);
+    const analytics = this.studentService
       .getAnalytics()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -274,6 +289,7 @@ export class Dashboard implements OnInit {
         complete: () => this.loadingAnalytics.set(false),
         error: () => this.loadingAnalytics.set(false),
       });
+    this.figures.add(analytics);
 
     // Dues come from the dues ledger itself. `/students/analytics` hard-codes
     // `departmentalDues: 0, hasPaidDues: false`, so every student — paid or
@@ -281,7 +297,7 @@ export class Dashboard implements OnInit {
     // are not gated by dues at all).
     // Asked only once the university's switches are known: with dues off
     // the API refuses the read, and there is nothing to show.
-    this.features
+    const dues = this.features
       .ready()
       .pipe(
         switchMap(() => (this.features.allows('dues') ? this.duesService.standing() : EMPTY)),
@@ -296,6 +312,7 @@ export class Dashboard implements OnInit {
         },
         error: () => undefined,
       });
+    this.figures.add(dues);
   }
 
   private setCard(label: string, count: number | string) {
@@ -304,12 +321,14 @@ export class Dashboard implements OnInit {
     );
   }
 
-  getPerformance(semester?: SemesterEnum) {
+  getPerformance(semester = SemesterEnum.FIRST, quiet = false) {
     const { session, level } = this.activeAccount()!;
 
-    this.loadingChart.set(true);
-    this.studentService
-      .getResults(level!, session!, semester || SemesterEnum.FIRST)
+    this.chartSemester = semester;
+    this.chartRequest?.unsubscribe();
+    if (!quiet) this.loadingChart.set(true);
+    this.chartRequest = this.studentService
+      .getResults(level!, session!, semester)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resp) => {

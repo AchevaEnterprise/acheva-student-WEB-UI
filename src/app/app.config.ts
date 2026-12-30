@@ -13,6 +13,7 @@ import { PreloadAllModules, provideRouter, withPreloading } from '@angular/route
 import { provideHighcharts } from 'highcharts-angular';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorHandlerInterceptor } from './core/interceptors/error-handler.interceptor';
+import { liveInterceptor } from './core/interceptors/live.interceptor';
 import { retryInterceptor } from './core/interceptors/retry.interceptor';
 
 import { provideEffects } from '@ngrx/effects';
@@ -34,11 +35,13 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideHttpClient(
       withInterceptors([
+        // First, so a save or a refresh counts once, after any retry or renewed session.
+        liveInterceptor,
         errorHandlerInterceptor,
         retryInterceptor,
         authInterceptor,
         payloadInterceptor,
-      ])
+      ]),
     ),
     provideStore({
       profile: profileReducer,

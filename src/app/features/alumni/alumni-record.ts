@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin, Subscription } from 'rxjs';
 import { ToastService } from '../../core/utility/toast.service';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Button } from '../../shared/form/button/button';
@@ -16,6 +16,7 @@ import { Skeleton } from '../../shared/skeleton/skeleton';
 import { TranscriptExportService } from '../transcript/export/transcript-export.service';
 import { ITranscript, ITranscriptSemester } from '../transcript/models/transcript.model';
 import { AlumniService, IAlumnusProfile } from './alumni.service';
+import { keepFresh } from '../../core/live-data';
 
 /**
  * An alumnus's results (2026-12-21): who they are — "Alumni" where a
@@ -56,22 +57,34 @@ export class AlumniRecord implements OnInit {
   /** The notice that says where the grades came from, first; any others after. */
   readonly notices = computed(() => this.record()?.notices ?? []);
 
+  private request?: Subscription;
+
+  constructor() {
+    keepFresh(() => this.load(true));
+  }
+
   ngOnInit(): void {
     this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.failed.set(false);
-    forkJoin({ me: this.alumni.me(), record: this.alumni.record() })
+  load(quiet = false): void {
+    const loud = !quiet || this.loading();
+    this.request?.unsubscribe();
+    if (loud) {
+      this.loading.set(true);
+      this.failed.set(false);
+    }
+    this.request = forkJoin({ me: this.alumni.me(), record: this.alumni.record() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ me, record }) => {
           this.profile.set(me.data);
           this.record.set(record.data);
+          this.failed.set(false);
           this.loading.set(false);
         },
         error: () => {
+          if (!loud) return;
           this.failed.set(true);
           this.loading.set(false);
         },

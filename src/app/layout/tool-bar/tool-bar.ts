@@ -26,6 +26,7 @@ import { Notification } from '../../shared/notification/notification';
 import { Svg } from '../../shared/svg/svg';
 import { ViewportService } from '../../core/services/viewport';
 import { MoreSheet } from '../more-sheet/more-sheet';
+import { keepFresh } from '../../core/live-data';
 
 @Component({
   selector: 'app-tool-bar',
@@ -72,6 +73,7 @@ export class ToolBar implements OnInit {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe({
       next: () => this.readRouteData(),
     });
+    keepFresh(() => this.store.dispatch(loadNotification()));
   }
 
   private readRouteData(): void {

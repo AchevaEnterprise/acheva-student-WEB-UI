@@ -20,6 +20,7 @@ import { BrandService } from '../../core/brand/brand.service';
 import { BrandLogo } from '../../shared/brand-logo/brand-logo';
 import { MatDialog } from '@angular/material/dialog';
 import { confirmFirst } from '../../shared/confirmation/confirmation';
+import { keepFresh } from '../../core/live-data';
 
 type Stage = 'loading' | 'pick' | 'sending' | 'confirmed' | 'review' | 'error';
 
@@ -71,6 +72,13 @@ export class IdentityCheck implements OnInit, OnDestroy {
   });
   readonly email = computed(() => this.auth.activeAccount()?.email ?? 'your email');
 
+  constructor() {
+    // Waiting on a person: coming back to the tab shows what they decided.
+    keepFresh(() => {
+      if (this.stage() === 'review') this.load(true);
+    });
+  }
+
   ngOnInit(): void {
     this.load();
   }
@@ -79,14 +87,16 @@ export class IdentityCheck implements OnInit, OnDestroy {
     this.dropPreview();
   }
 
-  load(): void {
-    this.stage.set('loading');
+  load(quiet = false): void {
+    if (!quiet) this.stage.set('loading');
     this.api
       .state()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => this.settle(response.data),
-        error: () => this.stage.set('error'),
+        error: () => {
+          if (!quiet) this.stage.set('error');
+        },
       });
   }
 

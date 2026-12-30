@@ -6,16 +6,19 @@ import { ToastService } from '../core/utility/toast.service';
 import { selectProfile } from '../core/store/profile/profile.selector';
 import { Store } from '@ngrx/store';
 import { AppState } from '../core/store/app.state';
-import { loadProfile } from '../core/store/profile/profile.action';
+import { clearNotification } from '../core/store/notification/notification.action';
+import { clearProfile, loadProfile } from '../core/store/profile/profile.action';
 import { AuthenticationService } from '../features/auth/services/auth.service';
 import { MessagingService } from '../features/messages/services/messaging.service';
 import { AccountStatusBanner } from '../shared/account-status-banner/account-status-banner';
 import { ViewportService } from '../core/services/viewport';
 import { FeaturesService } from '../core/features/features.service';
+import { PaymentHoldsService } from '../core/services/payment-holds';
 import { ServiceChargeService } from '../core/services/service-charge';
 import { BottomNav } from './bottom-nav/bottom-nav';
 import { SideBar } from './side-bar/side-bar';
 import { ToolBar } from './tool-bar/tool-bar';
+import { LiveData, keepFresh } from '../core/live-data';
 
 @Component({
   selector: 'app-layout',
@@ -33,6 +36,8 @@ export class Layout {
   private readonly destroyRef = inject(DestroyRef);
   private readonly features = inject(FeaturesService);
   private readonly serviceCharge = inject(ServiceChargeService);
+  private readonly holds = inject(PaymentHoldsService);
+  private readonly live = inject(LiveData);
 
   /** Set by `account:changed`, so the move is announced once it has loaded. */
   private announceNextMove = false;
@@ -62,6 +67,24 @@ export class Layout {
 
     this.followPlacement();
     this.followFeatures();
+
+    keepFresh(() => this.refresh());
+    // Signed out: the next student in this tab starts with nothing on hand.
+    this.destroyRef.onDestroy(() => {
+      this.store.dispatch(clearProfile());
+      this.store.dispatch(clearNotification());
+    });
+  }
+
+  /** What every page leans on: the profile, and what is switched on, charged or locked. */
+  private refresh(): void {
+    this.store.dispatch(loadProfile());
+    this.features.refresh().subscribe();
+    this.serviceCharge.refresh();
+    this.holds
+      .refresh()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined });
   }
 
   /**
@@ -69,8 +92,8 @@ export class Layout {
    * the menu, the tabs and the page guards: asked once per account, and
    * again on a page change once the answer is a minute old, so a switch
    * Acheva or the partner turns off reaches an open portal soon. Whether
-   * there is a service charge (§8) is asked once per account too; its page
-   * and the success page ask again.
+   * there is a service charge (§8) is asked once per account too. Both are
+   * asked again with every refresh (see LiveData).
    */
   private followFeatures(): void {
     let accountId: string | undefined;
@@ -124,7 +147,7 @@ export class Layout {
 
     this.messaging.accountChanged$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.announceNextMove = true;
-      this.store.dispatch(loadProfile());
+      this.live.changed();
     });
   }
 

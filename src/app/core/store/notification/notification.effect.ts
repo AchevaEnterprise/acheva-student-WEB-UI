@@ -1,9 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
-import { catchError, map, mergeMap } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { NotificationService } from '../../services/notification.service';
-import { loadNotification, saveNotification, saveNotificationError } from './notification.action';
+import {
+  clearNotification,
+  loadNotification,
+  saveNotification,
+  saveNotificationError,
+} from './notification.action';
 
 @Injectable()
 export class NotificationEffects {
@@ -13,13 +18,14 @@ export class NotificationEffects {
   getNotifications$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(loadNotification),
-      mergeMap(() =>
+      switchMap(() =>
         this.notificationService.getNotifications().pipe(
           map((resp) => {
             if (resp.status) return saveNotification({ notifications: resp.data });
             else return saveNotificationError({ error: resp.message });
           }),
-          catchError((error) => of(saveNotificationError({ error: error.message })))
+          catchError((error) => of(saveNotificationError({ error: error.message }))),
+          takeUntil(this.actions$.pipe(ofType(clearNotification)))
         )
       )
     );

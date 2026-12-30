@@ -17,6 +17,7 @@ import { Svg } from '../../shared/svg/svg';
 import { AuthenticationService } from '../auth/services/auth.service';
 import { BrandService } from '../../core/brand/brand.service';
 import { BrandLogo } from '../../shared/brand-logo/brand-logo';
+import { keepFresh } from '../../core/live-data';
 
 const MONTHS = [
   'January',
@@ -60,12 +61,17 @@ export class PaymentRequired implements OnInit {
   readonly loading = signal(true);
   readonly holds = signal<readonly IPaymentHold[]>([]);
 
+  constructor() {
+    // Paid in another tab: coming back to this one opens the portal.
+    keepFresh(() => this.check(true));
+  }
+
   ngOnInit(): void {
     this.check();
   }
 
-  check(): void {
-    this.loading.set(true);
+  check(quiet = false): void {
+    if (!quiet) this.loading.set(true);
     this.holdsApi
       .refresh()
       .pipe(takeUntilDestroyed(this.destroyRef))
